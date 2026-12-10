@@ -27,7 +27,9 @@ h1{font-size:22px}
 .sum small,.mut{color:var(--mut);font-size:13px}
 .sum strong{display:block;font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.bar>input,.bar>select{flex:1;min-width:150px}
+.bar>input,.bar>.sel{flex:1;min-width:150px}
+.duo>button:not(.sel){white-space:nowrap}
+.duo>.sel{min-width:0}
 .list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
 .row:first-child{border-top:0}
@@ -80,6 +82,13 @@ button.ico{display:inline-flex;padding:9px}
 @media (max-width:720px){#status{bottom:calc(70px + env(safe-area-inset-bottom))}}
 [hidden]{display:none!important}
 @media (max-width:720px){.skel{margin-left:0;padding:16px}}
+button.sel{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;font-size:16px;text-align:left}
+.sel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel svg,#pilih svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+dialog#pilih{position:fixed;inset:auto;margin:0;padding:4px;max-width:none;overflow:auto;border-radius:10px;background:var(--card);box-shadow:0 8px 24px #0003}
+dialog#pilih::backdrop{background:transparent}
+#pilih button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:10px;overflow-wrap:anywhere}
+#pilih button.on{background:var(--bg);color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
@@ -94,6 +103,7 @@ document.getElementById('gate').innerHTML=SKELETON;
 <nav id="nav" hidden></nav>
 <main id="main" hidden></main>
 <dialog id="dlg"></dialog>
+<dialog id="pilih"></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -151,7 +161,7 @@ function send(promise){
   pending++; status();
   promise.catch(e=>alert('GAGAL MENYIMPAN: '+e.message)).finally(()=>{pending--;status()});
 }
-function refresh(){base=server; db=fromTree(server); render();}
+function refresh(){base=server; db=fromTree(server); render(); if(anchor&&!anchor.isConnected) document.querySelector('#pilih').close();}
 function save(){
   const changes=diff(base,toTree(db),'',{});
   if(Object.keys(changes).length) send(ref.update(changes));
@@ -180,13 +190,74 @@ function dalamWaktu(s){
 }
 const AKUN={cash:'Cash',digital:'Digital'};
 
+/* ---------- pilihan custom ---------- */
+const CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const CENTANG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+/* name: dipakai di dalam form; filter: dipakai untuk saringan daftar */
+function pilihan(options,value,{label,name,filter}){
+  const [v,t]=options.find(o=>o[0]===value)||options[0];
+  return `<button type="button" class="sel" aria-haspopup="dialog" data-sel="${esc(JSON.stringify(options))}" data-judul="${esc(label)}"${filter?` data-f="${filter}"`:''}><span>${esc(t)}</span>${CHEVRON}</button>${name?`<input type="hidden" name="${name}" value="${esc(v)}">`:''}`;
+}
+let anchor=null;
+/* menu menempel di bawah kotaknya; ke atas hanya kalau bawahnya sempit */
+function posisi(){
+  const d=$('#pilih');
+  if(!d.open||!anchor?.isConnected) return;
+  const r=anchor.getBoundingClientRect(), lama=d.scrollTop;
+  d.style.width=r.width+'px'; d.style.maxHeight='none';
+  const tinggi=d.offsetHeight, bawah=innerHeight-r.bottom-12, atas=r.top-12;
+  const keAtas=bawah<Math.min(tinggi,150)&&atas>bawah;
+  const h=Math.min(tinggi,keAtas?atas:bawah);
+  d.style.maxHeight=h+'px';
+  d.style.left=r.left+'px';
+  d.style.top=(keAtas?r.top-h-4:r.bottom+4)+'px';
+  d.scrollTop=lama;
+}
+addEventListener('resize',posisi);
+addEventListener('scroll',e=>{if(e.target.id!=='pilih') posisi()},true);
+function bukaPilihan(el){
+  const d=$('#pilih'), f=el.dataset.f, input=f?null:el.nextElementSibling;
+  const options=JSON.parse(el.dataset.sel), cur=f?{fAkun,fJenis,fStatus}[f]:input.value;
+  d.setAttribute('aria-label',el.dataset.judul);
+  d.innerHTML=`<div>${options.map(([v,t],i)=>`<button type="button" data-i="${i}"${v===cur?' class="on" aria-current="true"':''}><span>${esc(t)}</span>${v===cur?CENTANG:''}</button>`).join('')}</div>`;
+  d.onclick=e=>{
+    if(e.target===d) return d.close(); /* ketuk di luar */
+    const o=e.target.closest('[data-i]');
+    if(!o) return;
+    const [v,t]=options[o.dataset.i];
+    d.close();
+    if(!f){input.value=v; el.querySelector('span').textContent=t; return}
+    if(f==='fAkun') fAkun=v;
+    if(f==='fJenis') fJenis=v;
+    if(f==='fStatus') fStatus=v;
+    render();
+  };
+  anchor=el;
+  d.showModal();
+  posisi();
+}
+
+/* ---------- titik ribuan saat mengetik ---------- */
+const ribuan=s=>String(s).replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,13).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(!el.matches('[data-rp]')) return;
+  const digit=el.value.slice(0,el.selectionStart).replace(/\D/g,'').length;
+  el.value=ribuan(el.value);
+  let i=0;
+  for(let n=0;i<el.value.length&&n<digit;i++) if(el.value[i]!=='.') n++;
+  el.setSelectionRange(i,i); /* kursor tidak loncat */
+});
+
 /* ---------- form dialog ---------- */
 function form(title,fields,onOk,okText='Simpan'){
   const d=$('#dlg');
   d.innerHTML=`<form><h2>${esc(title)}</h2>${fields.map(f=>{
     const val=esc(f.value??'');
     const el=f.options
-      ?`<select name="${f.name}">${f.options.map(([v,t])=>`<option value="${esc(v)}"${v===f.value?' selected':''}>${esc(t)}</option>`).join('')}</select>`
+      ?pilihan(f.options,f.value,{label:f.label,name:f.name})
+      :f.type==='rp'
+      ?`<input name="${f.name}" type="text" inputmode="numeric" autocomplete="off" data-rp value="${ribuan(f.value??'')}" required>`
       :`<input name="${f.name}" type="${f.type||'text'}" value="${val}"${f.type==='number'?` inputmode="numeric" step="1" min="${f.min??0}"`:''}${f.optional?'':' required'}>`;
     return `<label>${esc(f.label)}${el}</label>`}).join('')}
     <div class="foot"><button type="button" data-x>Batal</button><button class="p">${esc(okText)}</button></div></form>`;
@@ -194,7 +265,9 @@ function form(title,fields,onOk,okText='Simpan'){
   d.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const v=Object.fromEntries(new FormData(e.target));
-    fields.forEach(f=>{v[f.name]=f.type==='number'?Number(v[f.name]):v[f.name].trim()});
+    fields.forEach(f=>{v[f.name]=f.type==='number'?Number(v[f.name]):f.type==='rp'?Number(v[f.name].replace(/\./g,'')||NaN):v[f.name].trim()});
+    const salah=fields.find(f=>f.type==='rp'&&!(v[f.name]>=(f.min??0)));
+    if(salah) return alert(`${salah.label}: minimal ${rp(salah.min??0)}.`);
     const err=onOk(v);
     if(err) return alert(err);
     d.close(); save();
@@ -206,7 +279,7 @@ function form(title,fields,onOk,okText='Simpan'){
 function formBarang(b){
   form(b?'Edit barang':'Tambah barang',[
     {name:'nama',label:'Nama barang',value:b?.nama},
-    {name:'harga',label:'Harga (Rp)',type:'number',value:b?.harga},
+    {name:'harga',label:'Harga (Rp)',type:'rp',value:b?.harga},
     {name:'display',label:'Stok display',type:'number',value:b?.display??0},
     {name:'gudang',label:'Stok gudang',type:'number',value:b?.gudang??0},
   ],v=>{
@@ -220,7 +293,7 @@ function formKas(){
   form('Catat transaksi',[
     {name:'akun',label:'Pencatatan',options:akunOpt,value:fAkun||'cash'},
     {name:'arah',label:'Jenis',options:[['masuk','Uang masuk'],['keluar','Uang keluar']],value:'masuk'},
-    {name:'jumlah',label:'Jumlah (Rp)',type:'number',min:1},
+    {name:'jumlah',label:'Jumlah (Rp)',type:'rp',min:1},
     {name:'ket',label:'Keterangan'},
     {name:'tanggal',label:'Tanggal',type:'date',value:today()},
   ],v=>{db.kas.push({id:uid(),...v})});
@@ -228,7 +301,7 @@ function formKas(){
 function formTransfer(){
   form('Pindah saldo',[
     {name:'dari',label:'Arah',options:[['cash','Cash → Digital'],['digital','Digital → Cash']],value:'cash'},
-    {name:'jumlah',label:'Jumlah (Rp)',type:'number',min:1},
+    {name:'jumlah',label:'Jumlah (Rp)',type:'rp',min:1},
     {name:'tanggal',label:'Tanggal',type:'date',value:today()},
   ],v=>{
     const ke=v.dari==='cash'?'digital':'cash', grup=uid();
@@ -243,7 +316,7 @@ function formJual(){
   const items=[...db.barang].sort((a,b)=>a.nama.localeCompare(b.nama));
   d.innerHTML=`<form novalidate><h2>Penjualan barang</h2><input id="cariJual" placeholder="Cari barang" autocomplete="off">
     <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)} · stok ${b.display+b.gudang}</div></div><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"${b.display+b.gudang?'':' disabled'}></div>`).join('')}</div>
-    <label>Dibayar pakai<select name="akun">${akunOpt.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+    <label>Dibayar pakai${pilihan(akunOpt,'cash',{label:'Dibayar pakai',name:'akun'})}</label>
     <div class="total"><span>Total</span><span id="totalJual">Rp0</span></div>
     <div class="foot"><button type="button" data-x>Batal</button><button class="p">Jual</button></div></form>`;
   const qty=[...d.querySelectorAll('[data-q]')];
@@ -301,7 +374,7 @@ function formPiutang(p){
   const fields=[
     {name:'nama',label:'Nama',value:p?.nama},
     {name:'jenis',label:'Jenis piutang',options:db.jenis.map(j=>[j,j]),value:p?.jenis||fJenis||db.jenis[0]},
-    {name:'jumlah',label:'Jumlah (Rp)',type:'number',min:1,value:p?.jumlah},
+    {name:'jumlah',label:'Jumlah (Rp)',type:'rp',min:1,value:p?.jumlah},
     {name:'tanggal',label:'Tanggal',type:'date',value:p?.tanggal||today()},
     {name:'tempo',label:'Jatuh tempo (opsional)',type:'date',value:p?.tempo,optional:true},
     {name:'ket',label:'Catatan (opsional)',value:p?.ket,optional:true},
@@ -322,7 +395,7 @@ function formPiutang(p){
 }
 function bayar(p){
   form('Terima bayaran: '+p.nama,[
-    {name:'jumlah',label:`Jumlah (sisa ${rp(sisa(p))})`,type:'number',min:1,value:sisa(p)},
+    {name:'jumlah',label:`Jumlah (sisa ${rp(sisa(p))})`,type:'rp',min:1,value:sisa(p)},
     {name:'akun',label:'Masuk ke kas',options:kasOpt,value:'cash'},
     {name:'tanggal',label:'Tanggal',type:'date',value:today()},
   ],v=>{
@@ -389,24 +462,25 @@ const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
 
 const VIEW={
   stok(){
-    return [btn('barang','+ Barang','','p'),
+    return [btn('barang','Barang','','p'),
     `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}</div>
     <div class="bar">${cari('Cari barang')}</div>`,
     ()=>list(items().map(b=>`<div class="row"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang')];
     function items(){return db.barang.filter(b=>match(b.nama)).sort((a,b)=>a.nama.localeCompare(b.nama))}
   },
   kas(){
-    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','+ Transaksi','','')}</div>`,
+    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','Transaksi','','')}</div>`,
     `<div class="sum">${card('Saldo cash',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
-    <div class="bar">${cari('Cari keterangan')}<select id="fAkun">${[['','Semua'],...akunOpt].map(([v,t])=>`<option value="${v}"${v===fAkun?' selected':''}>${t}</option>`).join('')}</select>${btn('transfer','Pindah saldo','','')}</div><div class="chips" aria-label="Filter riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
+    <div class="bar duo">${pilihan([['','Semua'],...akunOpt],fAkun,{label:'Pencatatan',filter:'fAkun'})}${btn('transfer','Pindah saldo','','')}</div>
+    <div class="bar">${cari('Cari keterangan')}</div><div class="chips" aria-label="Filter riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
     ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&dalamWaktu(t.tanggal)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${btn('hapusK','Hapus',t.id,'s bad')}</div>`),fWaktu?'Tidak ada transaksi di periode ini':'Belum ada transaksi')];
   },
   piutang(){
     const dalam=db.piutang.filter(p=>!fJenis||p.jenis===fJenis);
     const telat=p=>sisa(p)>0&&p.tempo&&p.tempo<today();
-    return [btn('piutang','+ Piutang','','p'),
+    return [btn('piutang','Piutang','','p'),
     `<div class="sum">${card('Belum dibayar'+(fJenis?' ('+esc(fJenis)+')':''),rp(total(dalam.map(sisa))))}${card('Lewat jatuh tempo',rp(total(dalam.filter(telat).map(sisa))))}</div>
-    <div class="bar">${cari('Cari nama')}<select id="fJenis"><option value="">Semua jenis</option>${db.jenis.map(j=>`<option${j===fJenis?' selected':''}>${esc(j)}</option>`).join('')}</select><select id="fStatus">${[['aktif','Belum lunas'],['lunas','Lunas'],['','Semua status']].map(([v,t])=>`<option value="${v}"${v===fStatus?' selected':''}>${t}</option>`).join('')}</select>${btn('jenis','+ Jenis','','')}${fJenis?btn('hapusJ','Hapus jenis','','bad'):''}</div>`,
+    <div class="bar">${cari('Cari nama')}${pilihan([['','Semua jenis'],...db.jenis.map(j=>[j,j])],fJenis,{label:'Jenis piutang',filter:'fJenis'})}${pilihan([['aktif','Belum lunas'],['lunas','Lunas'],['','Semua status']],fStatus,{label:'Status',filter:'fStatus'})}${btn('jenis','+ Jenis','','')}${fJenis?btn('hapusJ','Hapus jenis','','bad'):''}</div>`,
     ()=>list(dalam.filter(p=>match(p.nama)&&(!fStatus||(fStatus==='lunas')===(sisa(p)===0))).map(p=>`<div class="row"><div><b>${esc(p.nama)}</b><div class="mut">${esc(p.jenis)} · ${tgl(p.tanggal)}${p.tempo?` · <span class="${telat(p)?'minus':''}">tempo ${tgl(p.tempo)}</span>`:''}${p.ket?' · '+esc(p.ket):''}</div></div><div class="val">${sisa(p)?rp(sisa(p)):'<span class="plus">Lunas</span>'}<div class="mut">dari ${rp(p.jumlah)}</div></div><div class="act">${sisa(p)?btn('bayar','Bayar',p.id):''}${btn('riwayat','Riwayat',p.id)}${btn('editP','Edit',p.id)}${btn('hapusP','Hapus',p.id,'s bad')}</div></div>`),'Tidak ada piutang di sini')];
   },
   data(){
@@ -435,6 +509,8 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]'), a=e.target.closest('[data-a]');
   if(t){tab=t.dataset.tab;q='';render()}
   else if(a) ACT[a.dataset.a](a.dataset.id);
+  const sel=e.target.closest('[data-sel]');
+  if(sel) bukaPilihan(sel);
   const w=e.target.closest('[data-w]');
   if(w){fWaktu=w.dataset.w;render()}
 });
@@ -442,10 +518,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='q'){q=e.target.value;$('#rows').innerHTML=renderList()}
 });
 document.addEventListener('change',e=>{
-  const {id,value}=e.target;
-  if(id==='fAkun'){fAkun=value;render()}
-  if(id==='fJenis'){fJenis=value;render()}
-  if(id==='fStatus'){fStatus=value;render()}
+  const {id}=e.target;
   if(id==='file'&&e.target.files[0]) importData(e.target.files[0]);
 });
 /* data dari perangkat lain ditahan selama form terbuka */
@@ -482,7 +555,7 @@ function start(){
   firebase.auth().onAuthStateChanged(user=>{
     clearTimeout(lambat);
     if(ref) ref.off();
-    ref=null; server={}; db=null; $('#dlg').close(); $('#main').innerHTML=''; status();
+    ref=null; server={}; db=null; $('#pilih').close(); $('#dlg').close(); $('#main').innerHTML=''; status();
     if(!user) return loginForm();
     skeleton();
     lambat=setTimeout(()=>$('#gate').insertAdjacentHTML('afterbegin','<p class="box mut">Koneksi lambat, masih mencoba memuat…</p>'),10000);
