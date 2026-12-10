@@ -576,7 +576,7 @@ const VIEW={
   piutang(){
     const dalam=db.piutang.filter(p=>!fJenis||p.jenis===fJenis);
     const telat=p=>sisa(p)>0&&p.tempo&&p.tempo<today();
-    return [`<div class="act">${btn('jenis','+ Jenis','','')}${btn('piutang','Piutang','','p')}</div>`,
+    return [`<div class="act">${btn('jenis','Jenis','','')}${btn('piutang','Piutang','','p')}</div>`,
     `<div class="sum">${card('Belum dibayar'+(fJenis?' ('+esc(fJenis)+')':''),rp(total(dalam.map(sisa))))}${card('Lewat jatuh tempo',rp(total(dalam.filter(telat).map(sisa))))}</div>
     <div class="bar duo">${pilihan([['','Semua jenis'],...db.jenis.map(j=>[j,j])],fJenis,{label:'Jenis piutang',filter:'fJenis'})}${pilihan([['aktif','Belum lunas'],['lunas','Lunas'],['','Semua status']],fStatus,{label:'Status',filter:'fStatus'})}</div>
     <div class="bar">${cari('Cari nama')}${fJenis?btn('hapusJ','Hapus jenis','','bad'):''}</div>`,
@@ -585,7 +585,7 @@ const VIEW={
   beban(){
     const semua=db.kas.filter(t=>t.beban), pilih=semua.filter(t=>!fKat||t.beban===fKat);
     const tampil=pilih.filter(t=>dalamWaktu(t.tanggal,bWaktu));
-    return [`<div class="act">${btn('kategori','+ Kategori','','')}${btn('beban','Beban','','p')}</div>`,
+    return [`<div class="act">${btn('kategori','Kategori','','')}${btn('beban','Beban','','p')}</div>`,
     `<div class="sum">${card('Beban bulan ini',rp(total(semua.filter(t=>dalamWaktu(t.tanggal,'bulan')).map(t=>t.jumlah))))}${card('Sesuai filter',rp(total(tampil.map(t=>t.jumlah))))}</div>
     <div class="bar">${pilihan([['','Semua kategori'],...db.kategori.map(k=>[k,k])],fKat,{label:'Kategori',filter:'fKat'})}${fKat?btn('hapusKat','Hapus kategori','','bad'):''}</div>${chips(PERIODE,bWaktu,'data-bw')}`,
     ()=>list(tampil.reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.beban)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}${t.catatan?' · '+esc(t.catatan):''}</div></div><span class="val minus">${rp(t.jumlah)}</span>${ico('hapusK','Hapus',t.id,IKON.hapus,'bad')}</div>`),'Belum ada beban di periode ini')];
