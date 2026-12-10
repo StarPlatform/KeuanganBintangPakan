@@ -98,10 +98,6 @@ document.getElementById('gate').innerHTML=SKELETON;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
-/* ============================================================
-   CONFIG FIREBASE
-   Console > Project settings > Your apps > Web app
-   ============================================================ */
 const firebaseConfig = {
   apiKey: "AIzaSyAkxg67jK4nYnfIU52TaT0rhVkVQC33AkY",
   authDomain: "keuanganbintangpakan.firebaseapp.com",
@@ -117,7 +113,6 @@ const DEFAULT_JENIS=['Orang lain','Pribadi'];
 let db, tab='stok', q='', fJenis='', fAkun='', fStatus='aktif', fWaktu='';
 let ref=null, server={}, base={}, pending=0, online=true;
 
-/* Di database semua data disimpan per-ID, supaya HP & PC tidak saling menimpa */
 const jkey=j=>encodeURIComponent(j).replace(/\./g,'%2E');
 const byId=(a,f=x=>x)=>Object.fromEntries(a.map(({id,...x})=>[id,f(x)]));
 const toArr=(o,f=x=>x)=>Object.keys(o||{}).sort().map(id=>({id,...f(o[id])}));
@@ -171,7 +166,7 @@ const tgl=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',mo
 const total=a=>a.reduce((x,y)=>x+y,0);
 const saldo=akun=>total(db.kas.filter(t=>t.akun===akun).map(t=>t.arah==='masuk'?t.jumlah:-t.jumlah));
 const sisa=p=>Math.max(0,p.jumlah-total(p.bayar.map(b=>b.jumlah)));
-const WAKTU={hari:'Hari ini',minggu:'Minggu ini',tahun:'Tahun ini','':'Semua'};
+const WAKTU={hari:'Harian',minggu:'Mingguan',tahun:'Tahunan','':'Semua'};
 function dalamWaktu(s){
   const t=today();
   if(fWaktu==='hari') return s===t;
@@ -395,7 +390,7 @@ const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
 const VIEW={
   stok(){
     return [btn('barang','+ Barang','','p'),
-    `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai stok (harga × unit)',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}</div>
+    `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}</div>
     <div class="bar">${cari('Cari barang')}</div>`,
     ()=>list(items().map(b=>`<div class="row"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang')];
     function items(){return db.barang.filter(b=>match(b.nama)).sort((a,b)=>a.nama.localeCompare(b.nama))}
