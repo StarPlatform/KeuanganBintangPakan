@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Catatan Usaha</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--fg:#1b1b1a;--mut:#74746e;--line:#e6e6e1;--acc:#1f6f55;--on:#fff;--bad:#b3402f}
+@media (prefers-color-scheme:dark){:root{--bg:#121312;--card:#1a1c1b;--fg:#ececea;--mut:#979992;--line:#2c2f2d;--acc:#5cc2a0;--on:#08130f;--bad:#ee8575}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+button.s{padding:4px 10px;font-size:13px}
+button.bad{color:var(--bad)}
+input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:16px}
+nav{position:fixed;top:0;bottom:0;left:0;width:200px;border-right:1px solid var(--line);background:var(--card);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+nav b{padding:0 10px 16px}
+nav button{border:0;text-align:left;background:none;color:var(--mut)}
+nav button.on{background:var(--bg);color:var(--fg);font-weight:600}
+main{margin-left:200px;padding:28px;max-width:1100px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+h1{font-size:22px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sum small,.mut{color:var(--mut);font-size:13px}
+.sum strong{display:block;font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.bar>input,.bar>select{flex:1;min-width:150px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.row:first-child{border-top:0}
+.row>div:first-child{flex:1;min-width:160px;overflow-wrap:anywhere}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:32px;text-align:center;color:var(--mut)}
+.plus{color:var(--acc)}.minus{color:var(--bad)}
+dialog{margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);width:min(420px,calc(100vw - 24px));padding:20px;max-height:90vh}
+dialog::backdrop{background:#0007}
+dialog h2{font-size:17px;margin-bottom:12px}
+label{display:block;margin-bottom:10px;font-size:13px;color:var(--mut)}
+label>*{margin-top:3px;color:var(--fg)}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+@media (max-width:720px){
+ nav{top:auto;right:0;width:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:2}
+ nav b{display:none}
+ nav button{flex:1;text-align:center;padding:10px 2px;font-size:13px}
+ main{margin-left:0;padding:16px 16px 90px}
+}
+#gate{max-width:340px;margin:12vh auto;padding:0 16px}
+#gate h1{margin-bottom:16px}
+#gate button{width:100%}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;background:var(--bad);color:var(--bg);padding:6px 14px;border-radius:20px;font-size:13px;z-index:3;width:max-content;max-width:calc(100vw - 24px)}
+@media (max-width:720px){#status{bottom:calc(70px + env(safe-area-inset-bottom))}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="gate">Memuat…</div>
+<div id="status" role="status" hidden></div>
+<nav id="nav" hidden></nav>
+<main id="main" hidden></main>
+<dialog id="dlg"></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+/* ============================================================
+   CONFIG FIREBASE
+   Console > Project settings > Your apps > Web app
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAkxg67jK4nYnfIU52TaT0rhVkVQC33AkY",
+  authDomain: "keuanganbintangpakan.firebaseapp.com",
+  databaseURL: "https://keuanganbintangpakan-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "keuanganbintangpakan",
+  storageBucket: "keuanganbintangpakan.firebasestorage.app",
+  messagingSenderId: "1021055469389",
+  appId: "1:1021055469389:web:fb383f4f86b2a42a155904"
+};
+</script>
+<script>
+const DEFAULT_JENIS=['Orang lain','Pribadi'];
+let db, tab='stok', q='', fJenis='', fAkun='', fStatus='aktif';
+let ref=null, server={}, base={}, pending=0, online=true;
+
+/* Di database semua data disimpan per-ID, supaya HP & PC tidak saling menimpa */
+const jkey=j=>encodeURIComponent(j).replace(/\./g,'%2E');
+const byId=(a,f=x=>x)=>Object.fromEntries(a.map(({id,...x})=>[id,f(x)]));
+const toArr=(o,f=x=>x)=>Object.keys(o||{}).sort().map(id=>({id,...f(o[id])}));
+const toTree=d=>({
+  barang:byId(d.barang),
+  kas:byId(d.kas),
+  piutang:byId(d.piutang,p=>({...p,bayar:byId(p.bayar||[])})),
+  jenis:Object.fromEntries(d.jenis.map(j=>[jkey(j),j])),
+});
+const fromTree=t=>({
+  barang:toArr(t.barang),
+  kas:toArr(t.kas),
+  piutang:toArr(t.piutang,p=>({...p,bayar:toArr(p.bayar)})),
+  jenis:t.jenis?Object.values(t.jenis):[...DEFAULT_JENIS],
+});
+/* hanya field yang berubah yang dikirim */
+function diff(a,b,path,out){
+  for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){
+    const x=a?.[k], y=b?.[k], p=path+k;
+    if(y===undefined) out[p]=null;
+    else if(typeof y==='object'){
+      if(x===undefined){ if(Object.keys(y).length) out[p]=y; }
+      else diff(x,y,p+'/',out);
+    }
+    else if(x!==y) out[p]=y;
+  }
+  return out;
+}
+function status(){
+  const el=document.querySelector('#status');
+  el.hidden=!ref||(online&&!pending);
+  el.textContent=online?'Menyimpan…':pending?'Offline: belum tersimpan, jangan tutup halaman':'Offline';
+}
+function send(promise){
+  pending++; status();
+  promise.catch(e=>alert('GAGAL MENYIMPAN: '+e.message)).finally(()=>{pending--;status()});
+}
+function refresh(){base=server; db=fromTree(server); render();}
+function save(){
+  const changes=diff(base,toTree(db),'',{});
+  if(Object.keys(changes).length) send(ref.update(changes));
+  refresh();
+}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const tgl=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'';
+const total=a=>a.reduce((x,y)=>x+y,0);
+const saldo=akun=>total(db.kas.filter(t=>t.akun===akun).map(t=>t.arah==='masuk'?t.jumlah:-t.jumlah));
+const sisa=p=>Math.max(0,p.jumlah-total(p.bayar.map(b=>b.jumlah)));
+const AKUN={cash:'Cash',digital:'Digital'};
+
+/* ---------- form dialog ---------- */
+function form(title,fields,onOk,okText='Simpan'){
+  const d=$('#dlg');
+  d.innerHTML=`<form><h2>${esc(title)}</h2>${fields.map(f=>{
+    const val=esc(f.value??'');
+    const el=f.options
+      ?`<select name="${f.name}">${f.options.map(([v,t])=>`<option value="${esc(v)}"${v===f.value?' selected':''}>${esc(t)}</option>`).join('')}</select>`
+      :`<input name="${f.name}" type="${f.type||'text'}" value="${val}"${f.type==='number'?` inputmode="numeric" step="1" min="${f.min??0}"`:''}${f.optional?'':' required'}>`;
+    return `<label>${esc(f.label)}${el}</label>`}).join('')}
+    <div class="foot"><button type="button" data-x>Batal</button><button class="p">${esc(okText)}</button></div></form>`;
+  d.querySelector('[data-x]').onclick=()=>d.close();
+  d.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const v=Object.fromEntries(new FormData(e.target));
+    fields.forEach(f=>{v[f.name]=f.type==='number'?Number(v[f.name]):v[f.name].trim()});
+    const err=onOk(v);
+    if(err) return alert(err);
+    d.close(); save();
+  };
+  d.showModal();
+}
+
+/* ---------- stok ---------- */
+function formBarang(b){
+  form(b?'Edit barang':'Tambah barang',[
+    {name:'nama',label:'Nama barang',value:b?.nama},
+    {name:'harga',label:'Harga (Rp)',type:'number',value:b?.harga},
+    {name:'display',label:'Stok display',type:'number',value:b?.display??0},
+    {name:'gudang',label:'Stok gudang',type:'number',value:b?.gudang??0},
+  ],v=>{
+    if(!v.nama) return 'Nama barang wajib diisi.';
+    b?Object.assign(b,v):db.barang.push({id:uid(),...v});
+  });
+}
+function pindahStok(b){
+  form('Pindah stok: '+b.nama,[
+    {name:'arah',label:'Arah',options:[['gd',`Gudang → Display (gudang: ${b.gudang})`],['dg',`Display → Gudang (display: ${b.display})`]],value:'gd'},
+    {name:'n',label:'Jumlah',type:'number',min:1},
+  ],v=>{
+    const [from,to]=v.arah==='gd'?['gudang','display']:['display','gudang'];
+    const now=server.barang?.[b.id];
+    if(!now) return 'Barang sudah dihapus di perangkat lain.';
+    if(!Number.isInteger(v.n)||v.n>now[from]) return 'Stok tidak cukup.';
+    /* increment: aman walau perangkat lain mengubah stok bersamaan */
+    const inc=firebase.database.ServerValue.increment;
+    send(ref.update({[`barang/${b.id}/${from}`]:inc(-v.n),[`barang/${b.id}/${to}`]:inc(v.n)}));
+  },'Pindahkan');
+}
+
+/* ---------- kas ---------- */
+const akunOpt=Object.entries(AKUN);
+function formKas(){
+  form('Catat transaksi',[
+    {name:'akun',label:'Pencatatan',options:akunOpt,value:fAkun||'cash'},
+    {name:'arah',label:'Jenis',options:[['masuk','Uang masuk'],['keluar','Uang keluar']],value:'masuk'},
+    {name:'jumlah',label:'Jumlah (Rp)',type:'number',min:1},
+    {name:'ket',label:'Keterangan'},
+    {name:'tanggal',label:'Tanggal',type:'date',value:today()},
+  ],v=>{db.kas.push({id:uid(),...v})});
+}
+function formTransfer(){
+  form('Pindah saldo',[
+    {name:'dari',label:'Arah',options:[['cash','Cash → Digital'],['digital','Digital → Cash']],value:'cash'},
+    {name:'jumlah',label:'Jumlah (Rp)',type:'number',min:1},
+    {name:'tanggal',label:'Tanggal',type:'date',value:today()},
+  ],v=>{
+    const ke=v.dari==='cash'?'digital':'cash', grup=uid();
+    const base={jumlah:v.jumlah,tanggal:v.tanggal,grup};
+    db.kas.push({id:uid(),...base,akun:v.dari,arah:'keluar',ket:'Pindah ke '+AKUN[ke]},
+                {id:uid(),...base,akun:ke,arah:'masuk',ket:'Pindah dari '+AKUN[v.dari]});
+  },'Pindahkan');
+}
+function hapusKas(t){
+  const extra=t.grup?' Kedua sisi pindah saldo ikut terhapus.':t.bayarId?' Pembayaran piutang terkait juga dibatalkan.':'';
+  if(!confirm('Hapus transaksi ini?'+extra)) return;
+  db.kas=db.kas.filter(x=>x.id!==t.id&&!(t.grup&&x.grup===t.grup));
+  if(t.bayarId) db.piutang.forEach(p=>p.bayar=p.bayar.filter(b=>b.id!==t.bayarId));
+  save();
+}
+
+/* ---------- piutang ---------- */
+const kasOpt=[['','Tidak dicatat di kas'],...akunOpt];
+function formPiutang(p){
+  const fields=[
+    {name:'nama',label:'Nama',value:p?.nama},
+    {name:'jenis',label:'Jenis piutang',options:db.jenis.map(j=>[j,j]),value:p?.jenis||fJenis||db.jenis[0]},
+    {name:'jumlah',label:'Jumlah (Rp)',type:'number',min:1,value:p?.jumlah},
+    {name:'tanggal',label:'Tanggal',type:'date',value:p?.tanggal||today()},
+    {name:'tempo',label:'Jatuh tempo (opsional)',type:'date',value:p?.tempo,optional:true},
+    {name:'ket',label:'Catatan (opsional)',value:p?.ket,optional:true},
+  ];
+  /* uang yang dipinjamkan hanya dicatat ke kas saat piutang dibuat */
+  if(!p) fields.push({name:'sumber',label:'Uangnya diambil dari kas?',options:kasOpt,value:''});
+  form(p?'Edit piutang':'Tambah piutang',fields,v=>{
+    if(p){
+      if(v.jumlah<p.jumlah-sisa(p)) return 'Jumlah lebih kecil dari yang sudah dibayar.';
+      const k=db.kas.find(t=>t.pinjamId===p.id);
+      if(k) Object.assign(k,{jumlah:v.jumlah,tanggal:v.tanggal,ket:'Piutang: '+v.nama});
+      Object.assign(p,v); return;
+    }
+    const {sumber,...data}=v, id=uid();
+    db.piutang.push({id,bayar:[],...data});
+    if(sumber) db.kas.push({id:uid(),pinjamId:id,akun:sumber,arah:'keluar',jumlah:v.jumlah,tanggal:v.tanggal,ket:'Piutang: '+v.nama});
+  });
+}
+function bayar(p){
+  form('Terima bayaran: '+p.nama,[
+    {name:'jumlah',label:`Jumlah (sisa ${rp(sisa(p))})`,type:'number',min:1,value:sisa(p)},
+    {name:'akun',label:'Masuk ke kas',options:kasOpt,value:'cash'},
+    {name:'tanggal',label:'Tanggal',type:'date',value:today()},
+  ],v=>{
+    if(v.jumlah>sisa(p)) return 'Melebihi sisa piutang.';
+    const id=uid();
+    p.bayar.push({id,jumlah:v.jumlah,tanggal:v.tanggal,akun:v.akun});
+    if(v.akun) db.kas.push({id:uid(),bayarId:id,akun:v.akun,arah:'masuk',jumlah:v.jumlah,tanggal:v.tanggal,ket:'Bayar piutang: '+p.nama});
+  });
+}
+function riwayat(p){
+  const d=$('#dlg');
+  d.innerHTML=`<h2>Riwayat bayar: ${esc(p.nama)}</h2><div class="list">${p.bayar.map(b=>
+    `<div class="row"><div>${tgl(b.tanggal)}<div class="mut">${AKUN[b.akun]||'Tanpa kas'}</div></div><span class="val">${rp(b.jumlah)}</span><button class="s bad" data-b="${b.id}">Batal</button></div>`).join('')||'<div class="empty">Belum ada pembayaran</div>'}</div><div class="foot"><button data-x>Tutup</button></div>`;
+  d.querySelector('[data-x]').onclick=()=>d.close();
+  d.querySelectorAll('[data-b]').forEach(btn=>btn.onclick=()=>{
+    if(!confirm('Batalkan pembayaran ini?')) return;
+    p.bayar=p.bayar.filter(b=>b.id!==btn.dataset.b);
+    db.kas=db.kas.filter(t=>t.bayarId!==btn.dataset.b);
+    d.close(); save();
+  });
+  d.showModal();
+}
+function tambahJenis(){
+  form('Tambah jenis piutang',[{name:'j',label:'Nama jenis (mis. Karyawan, Pelanggan, Supplier)'}],v=>{
+    if(!v.j) return 'Nama jenis wajib diisi.';
+    if(db.jenis.some(x=>x.toLowerCase()===v.j.toLowerCase())) return 'Jenis itu sudah ada.';
+    db.jenis.push(v.j);
+  });
+}
+function hapusJenis(){
+  if(db.piutang.some(p=>p.jenis===fJenis)) return alert('Jenis ini masih dipakai. Pindahkan atau hapus piutangnya dulu.');
+  if(db.jenis.length===1) return alert('Minimal harus ada satu jenis.');
+  if(!confirm(`Hapus jenis "${fJenis}"?`)) return;
+  db.jenis=db.jenis.filter(j=>j!==fJenis); fJenis=''; save();
+}
+
+/* ---------- backup ---------- */
+function exportData(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download=`backup-usaha-${today()}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function importData(file){
+  file.text().then(s=>{
+    const d=JSON.parse(s);
+    if(![d.barang,d.kas,d.piutang,d.jenis].every(Array.isArray)) throw 0;
+    if(!confirm('Semua data sekarang akan DIGANTI dengan isi backup. Lanjut?')) return;
+    send(ref.set(toTree(d)));
+  }).catch(()=>alert('File backup tidak valid.'));
+}
+
+/* ---------- tampilan ---------- */
+const TABS={stok:'Stok',kas:'Kas',piutang:'Piutang',data:'Data'};
+const card=(label,val)=>`<div><small>${label}</small><strong>${val}</strong></div>`;
+const btn=(a,t,id='',c='s')=>`<button class="${c}" data-a="${a}" data-id="${id}">${t}</button>`;
+const match=s=>s.toLowerCase().includes(q.toLowerCase());
+const list=(rows,msg)=>`<div class="list">${rows.join('')||`<div class="empty">${msg}</div>`}</div>`;
+const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
+
+const VIEW={
+  stok(){
+    return [btn('barang','+ Barang','','p'),
+    `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai stok (harga × unit)',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}</div>
+    <div class="bar">${cari('Cari barang')}</div>`,
+    ()=>list(items().map(b=>`<div class="row"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${btn('pindah','Pindah',b.id)}${btn('editB','Edit',b.id)}${btn('hapusB','Hapus',b.id,'s bad')}</div></div>`),'Belum ada barang')];
+    function items(){return db.barang.filter(b=>match(b.nama)).sort((a,b)=>a.nama.localeCompare(b.nama))}
+  },
+  kas(){
+    return [btn('kas','+ Transaksi','','p'),
+    `<div class="sum">${card('Saldo cash',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
+    <div class="bar">${cari('Cari keterangan')}<select id="fAkun">${[['','Semua'],...akunOpt].map(([v,t])=>`<option value="${v}"${v===fAkun?' selected':''}>${t}</option>`).join('')}</select>${btn('transfer','Pindah saldo','','')}</div>`,
+    ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${btn('hapusK','Hapus',t.id,'s bad')}</div>`),'Belum ada transaksi')];
+  },
+  piutang(){
+    const dalam=db.piutang.filter(p=>!fJenis||p.jenis===fJenis);
+    const telat=p=>sisa(p)>0&&p.tempo&&p.tempo<today();
+    return [btn('piutang','+ Piutang','','p'),
+    `<div class="sum">${card('Belum dibayar'+(fJenis?' ('+esc(fJenis)+')':''),rp(total(dalam.map(sisa))))}${card('Lewat jatuh tempo',rp(total(dalam.filter(telat).map(sisa))))}</div>
+    <div class="bar">${cari('Cari nama')}<select id="fJenis"><option value="">Semua jenis</option>${db.jenis.map(j=>`<option${j===fJenis?' selected':''}>${esc(j)}</option>`).join('')}</select><select id="fStatus">${[['aktif','Belum lunas'],['lunas','Lunas'],['','Semua status']].map(([v,t])=>`<option value="${v}"${v===fStatus?' selected':''}>${t}</option>`).join('')}</select>${btn('jenis','+ Jenis','','')}${fJenis?btn('hapusJ','Hapus jenis','','bad'):''}</div>`,
+    ()=>list(dalam.filter(p=>match(p.nama)&&(!fStatus||(fStatus==='lunas')===(sisa(p)===0))).map(p=>`<div class="row"><div><b>${esc(p.nama)}</b><div class="mut">${esc(p.jenis)} · ${tgl(p.tanggal)}${p.tempo?` · <span class="${telat(p)?'minus':''}">tempo ${tgl(p.tempo)}</span>`:''}${p.ket?' · '+esc(p.ket):''}</div></div><div class="val">${sisa(p)?rp(sisa(p)):'<span class="plus">Lunas</span>'}<div class="mut">dari ${rp(p.jumlah)}</div></div><div class="act">${sisa(p)?btn('bayar','Bayar',p.id):''}${btn('riwayat','Riwayat',p.id)}${btn('editP','Edit',p.id)}${btn('hapusP','Hapus',p.id,'s bad')}</div></div>`),'Tidak ada piutang di sini')];
+  },
+  data(){
+    return ['',`<p style="margin-bottom:14px">Login sebagai <b>${esc(firebase.auth().currentUser.email)}</b>. Data tersimpan di Firebase. Tetap download backup sesekali.</p><div class="bar">${btn('export','Download backup','','p')}${btn('import','Pulihkan dari backup','','')}${btn('logout','Keluar','','bad')}<input type="file" id="file" accept=".json,application/json" hidden></div>`,()=>''];
+  }
+};
+
+let renderList=()=>'';
+function render(){
+  $('#nav').innerHTML='<b>Catatan Usaha</b>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');
+  const [action,top,rows]=VIEW[tab]();
+  renderList=rows;
+  $('#main').innerHTML=`<header><h1>${TABS[tab]}</h1>${action}</header>${top}<div id="rows">${rows()}</div>`;
+}
+const find=(k,id)=>db[k].find(x=>x.id===id);
+const ACT={
+  barang:()=>formBarang(), editB:id=>formBarang(find('barang',id)), pindah:id=>pindahStok(find('barang',id)),
+  hapusB:id=>{if(confirm('Hapus barang ini?')){db.barang=db.barang.filter(x=>x.id!==id);save()}},
+  kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
+  piutang:()=>formPiutang(), editP:id=>formPiutang(find('piutang',id)), bayar:id=>bayar(find('piutang',id)), riwayat:id=>riwayat(find('piutang',id)),
+  hapusP:id=>{if(confirm('Hapus piutang ini? Catatan di Kas tetap ada (hapus manual di tab Kas kalau salah input).')){db.piutang=db.piutang.filter(x=>x.id!==id);save()}},
+  jenis:tambahJenis, hapusJ:hapusJenis, export:exportData, import:()=>$('#file').click(),
+  logout:()=>{if(!pending||confirm('Ada data yang belum tersimpan. Tetap keluar?')) firebase.auth().signOut()},
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]'), a=e.target.closest('[data-a]');
+  if(t){tab=t.dataset.tab;q='';render()}
+  else if(a) ACT[a.dataset.a](a.dataset.id);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){q=e.target.value;$('#rows').innerHTML=renderList()}
+});
+document.addEventListener('change',e=>{
+  const {id,value}=e.target;
+  if(id==='fAkun'){fAkun=value;render()}
+  if(id==='fJenis'){fJenis=value;render()}
+  if(id==='fStatus'){fStatus=value;render()}
+  if(id==='file'&&e.target.files[0]) importData(e.target.files[0]);
+});
+/* data dari perangkat lain ditahan selama form terbuka */
+$('#dlg').addEventListener('close',()=>{if(ref&&!$('#dlg').open) refresh()});
+window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
+
+function show(app){
+  $('#gate').hidden=app; $('#nav').hidden=!app; $('#main').hidden=!app;
+}
+function loginForm(){
+  show(false);
+  $('#gate').innerHTML=`<h1>Catatan Usaha</h1><form><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="pass" type="password" autocomplete="current-password" required></label><button class="p">Masuk</button><p class="minus" id="err" style="margin-top:10px"></p></form>`;
+  $('#gate form').onsubmit=e=>{
+    e.preventDefault();
+    const {email,pass}=Object.fromEntries(new FormData(e.target));
+    $('#err').textContent='';
+    firebase.auth().signInWithEmailAndPassword(email,pass)
+      .catch(()=>{$('#err').textContent='Gagal masuk. Cek email, password, dan koneksi.'});
+  };
+}
+function start(){
+  if(!window.firebase) return $('#gate').textContent='Firebase gagal dimuat. Cek koneksi internet lalu muat ulang.';
+  if(!firebaseConfig.databaseURL||/GANTI/.test(JSON.stringify(firebaseConfig)))
+    return $('#gate').textContent='Isi dulu config Firebase di bagian atas script file index.html.';
+  firebase.initializeApp(firebaseConfig);
+  firebase.database().ref('.info/connected').on('value',s=>{online=!!s.val();status()});
+  firebase.auth().onAuthStateChanged(user=>{
+    if(ref) ref.off();
+    ref=null; server={}; db=null; $('#dlg').close(); $('#main').innerHTML=''; status();
+    if(!user) return loginForm();
+    show(false); $('#gate').textContent='Memuat data…';
+    ref=firebase.database().ref('catatanUsaha/'+user.uid);
+    ref.on('value',s=>{
+      server=s.val()||{};
+      show(true);
+      if(!$('#dlg').open) refresh();
+    },e=>{show(false);$('#gate').textContent='Tidak bisa membaca data: '+e.message+'. Cek rules database.'});
+  });
+}
+start();
+</script>
+</body>
+</html>
