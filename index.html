@@ -156,6 +156,9 @@ nav svg,.menu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor
 .qgrid input{padding:8px 10px;text-align:right}
 @media (min-width:900px){.qgrid{flex:3 1 480px}.qe>div:first-child{align-self:center}}
 @media (max-width:720px){.qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+nav kbd{margin-left:auto;font:11px/1 system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:3px 5px}
+@media (max-width:720px){nav kbd{display:none}}
+.kb{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -312,18 +315,25 @@ function bukaPilihan(el){
     if(e.target===d) return d.close(); /* ketuk di luar */
     const o=e.target.closest('[data-i]');
     if(!o) return;
-    const [v,t]=options[o.dataset.i];
+    const [v,t]=options[o.dataset.i], kbd=e.detail===0; /* detail 0 = lewat keyboard */
     d.close();
-    if(!f){input.value=v; el.querySelector('span').textContent=t; return}
+    if(!f){input.value=v; el.querySelector('span').textContent=t; kbd?lanjut(el):el.focus(); return}
     if(f==='fAkun') fAkun=v;
     if(f==='fJenis') fJenis=v;
     if(f==='fStatus') fStatus=v;
     if(f==='fKat') fKat=v;
     render();
+    if(kbd) setTimeout(()=>document.querySelector(`[data-f="${f}"]`)?.focus(),0);
+  };
+  d.onkeydown=e=>{
+    const b=[...d.querySelectorAll('[data-i]')], i=b.indexOf(document.activeElement), n=b.length;
+    const ke={ArrowDown:(i+1)%n,ArrowUp:(i-1+n)%n,Home:0,End:n-1}[e.key];
+    if(ke!==undefined){e.preventDefault();b[ke]?.focus()}
   };
   anchor=el;
   d.showModal();
   posisi();
+  (d.querySelector('.on')||d.querySelector('[data-i]'))?.focus();
 }
 
 /* ---------- titik ribuan saat mengetik ---------- */
@@ -699,13 +709,14 @@ const VIEW={
     const item=(a,judul,ket,ikon,c='')=>`<button class="${c}" data-a="${a}">${svg(ikon)}<span><b>${judul}</b><small class="mut">${ket}</small></span></button>`;
     return ['',`<div class="menu" style="margin-bottom:12px"><div>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>')}<span><small class="mut">Login sebagai</small><b>${esc(firebase.auth().currentUser.email)}</b></span></div></div>
     <div class="menu" style="margin-bottom:12px">${item('export','Download backup','Simpan salinan semua data','<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>')}${item('import','Pulihkan dari backup','Ganti data dengan isi file backup','<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>')}</div>
+    <div class="menu" style="margin-bottom:12px">${item('bantuan','Pintasan keyboard','Daftar pintasan untuk bekerja lebih cepat','<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>')}</div>
     <div class="menu">${item('logout','Keluar','Logout dari perangkat ini','<path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/>','bad')}</div><input type="file" id="file" accept=".json,application/json" hidden>`,()=>''];
   }
 };
 
 let renderList=()=>'';
 function render(){
-  $('#nav').innerHTML='<b>Catatan Usaha</b>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${svg(NAV[k])}<span>${t}</span></button>`).join('');
+  $('#nav').innerHTML='<b>Catatan Usaha</b>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${svg(NAV[k])}<span>${t}</span><kbd>${TABKEY[k]}</kbd></button>`).join('');
   const [action,top,rows]=VIEW[tab]();
   renderList=rows;
   const geserChart=$('.scroll')?.scrollLeft, fa=document.activeElement, fokus=fa?.dataset?.qe?{k:fa.dataset.qe,a:fa.selectionStart,b:fa.selectionEnd}:null;
@@ -724,6 +735,7 @@ const ACT={
   aset:()=>formAset(), editA:id=>formAset(find('aset',id)),
   hapusA:id=>{if(confirm('Hapus aset ini?')){db.aset=db.aset.filter(x=>x.id!==id);save()}},
   jenis:tambahJenis, hapusJ:hapusJenis, beban:formBeban, kategori:tambahKategori, hapusKat:hapusKategori, export:exportData, import:()=>$('#file').click(),
+  bantuan,
   logout:()=>{if(!pending||confirm('Ada data yang belum tersimpan. Tetap keluar?')) firebase.auth().signOut()},
 };
 document.addEventListener('click',e=>{
@@ -816,6 +828,9 @@ function skeleton(){
 function loginForm(){
   show(false);
   $('#gate').innerHTML=`<div class="box"><h1>Catatan Usaha</h1><form><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="pass" type="password" autocomplete="current-password" required></label><button class="p">Masuk</button><p class="minus" id="err" style="margin-top:10px"></p></form></div>`;
+  const em=$('#gate [name=email]'), pw=$('#gate [name=pass]');
+  em.focus();
+  em.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pw.focus()}});
   $('#gate form').onsubmit=e=>{
     e.preventDefault();
     const {email,pass}=Object.fromEntries(new FormData(e.target));
@@ -849,13 +864,62 @@ function start(){
   });
 }
 /* warna status bar (jam, baterai) disamakan dengan halaman: terang saat mode terang, gelap saat mode gelap */
+/* ---------- pintasan keyboard ---------- */
+const TABKEY={stok:'S',kas:'K',piutang:'P',beban:'B',aset:'A',valuasi:'V',statistik:'T',data:'D'};
+const fokusable=d=>[...d.querySelectorAll('input:not([type=hidden]):not([type=file]):not([disabled]),button.sel')].filter(x=>!x.closest('[hidden]'));
+/* setelah memilih lewat keyboard: lanjut ke kolom berikutnya, atau ke tombol simpan */
+function lanjut(el){
+  const d=el.closest('#dlg'); if(!d) return;
+  const f=fokusable(d), n=f[f.indexOf(el)+1];
+  if(n){n.focus(); if(n.matches('button.sel')) n.click()}
+  else d.querySelector('button.p')?.focus();
+}
+function bantuan(){
+  const d=$('#dlg');
+  const baris=[['S K P B A V T D','Pindah halaman'],['N','Tambah baru di halaman ini'],['J','Penjualan barang'],['F  /  Ctrl+K','Cari'],['E','Edit cepat (halaman Stok)'],['Enter','Kolom berikutnya; di kolom terakhir = simpan'],['Ctrl+Enter','Simpan form langsung'],['↑ ↓  Enter','Memilih di daftar pilihan'],['Esc','Tutup atau batal'],['0-9 + − × ÷','Kalkulator (Enter hitung, Esc hapus)'],['?','Bantuan ini']];
+  d.innerHTML=`<h2>Pintasan keyboard</h2><div class="list">${baris.map(([k,t])=>`<div class="row"><div>${t}</div><span class="kb">${k}</span></div>`).join('')}</div><div class="foot"><button type="button" data-x>Tutup</button></div>`;
+  d.querySelector('[data-x]').onclick=()=>d.close();
+  d.showModal();
+}
+/* di dalam form: Enter ke kolom berikutnya, kolom terakhir = simpan; Ctrl+Enter = simpan */
+document.addEventListener('keydown',e=>{
+  const d=e.target.closest?.('#dlg'); if(!d||!d.open) return;
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){const f=d.querySelector('form'); if(f){e.preventDefault();f.requestSubmit()} return}
+  if(e.target.tagName==='BUTTON'&&e.target.matches('.sel')&&e.key==='ArrowDown'){e.preventDefault();e.target.click();return}
+  if(e.key!=='Enter'||e.target.tagName!=='INPUT') return;
+  e.preventDefault();
+  const f=fokusable(d), n=f[f.indexOf(e.target)+1];
+  if(n){n.focus(); if(n.matches('button.sel')) n.click()}
+  else d.querySelector('form')?.requestSubmit();
+});
+document.addEventListener('input',e=>{if(e.target.closest?.('#dlg')) e.target.dataset.t='1'});
+document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(el.matches?.('#dlg input:not([type=date]):not([type=file])')){el.select();setTimeout(()=>{if(document.activeElement===el&&!el.dataset.t) el.select()},0)}
+});
+/* pintasan di halaman (tidak aktif saat mengetik di kolom atau saat ada dialog) */
+document.addEventListener('keydown',e=>{
+  if($('#main').hidden||e.altKey||document.querySelector('dialog[open]')) return;
+  const a=document.activeElement, mengisi=a&&(/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)||a.isContentEditable);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q')?.focus();return}
+  if(e.ctrlKey||e.metaKey||mengisi) return;
+  const k=e.key.toLowerCase(), t=Object.keys(TABKEY).find(x=>TABKEY[x].toLowerCase()===k);
+  if(t){e.preventDefault();$(`[data-tab=${t}]`)?.click()}
+  else if(k==='n'){e.preventDefault();document.querySelector('main header button.p')?.click()}
+  else if(k==='j'){e.preventDefault();ACT.jual()}
+  else if(k==='f'){e.preventDefault();$('#q')?.focus()}
+  else if(k==='e'&&tab==='stok'){e.preventDefault();ACT.editCepat()}
+  else if(e.key==='?'){e.preventDefault();bantuan()}
+});
+
 /* ---------- edit cepat stok: tersimpan otomatis per kolom ---------- */
 document.addEventListener('input',e=>{if(e.target.dataset?.qe) e.target.dataset.dirty='1'});
-document.addEventListener('focusin',e=>{const el=e.target; if(el.dataset?.qe&&!memulihkan) setTimeout(()=>{if(document.activeElement===el&&el.dataset.dirty!=='1') el.select()},0)});
+document.addEventListener('focusin',e=>{const el=e.target; if(el.dataset?.qe&&!memulihkan){el.select();setTimeout(()=>{if(document.activeElement===el&&el.dataset.dirty!=='1') el.select()},0)}});
 document.addEventListener('keydown',e=>{
-  const el=e.target; if(e.key!=='Enter'||!el.dataset?.qe) return;
+  const el=e.target, langkah={Enter:1,ArrowDown:4,ArrowUp:-4}[e.key]; if(!langkah||!el.dataset?.qe) return;
   e.preventDefault();
-  const semua=[...document.querySelectorAll('[data-qe]')], next=semua[semua.indexOf(el)+1]?.dataset.qe;
+  const semua=[...document.querySelectorAll('[data-qe]')], next=semua[semua.indexOf(el)+langkah]?.dataset.qe;
+  if(!next&&e.key!=='Enter') return;
   el.blur(); /* memicu penyimpanan */
   if(next) setTimeout(()=>document.querySelector(`[data-qe="${next}"]`)?.focus(),0);
 });
@@ -939,7 +1003,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||$('#calcWrap').hidden||$('#dlg').open||$('#pilih').open) return;
   if(getComputedStyle($('#calc')).display==='none') return;
-  const a=document.activeElement; if(a!==document.body&&!a.closest('#calc')) return;
+  const a=document.activeElement; if(/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+  if(a!==document.body&&!a.closest('#calc')&&['Enter','Backspace','Escape','Delete'].includes(e.key)) return;
   const map={',':'.','x':'*','X':'*','Enter':'=','Backspace':'⌫','Escape':'C','Delete':'C'};
   const k=map[e.key]||e.key;
   if(!/^([0-9.+\-*\/%=C⌫])$/.test(k)) return;
