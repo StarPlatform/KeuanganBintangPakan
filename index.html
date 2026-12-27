@@ -145,6 +145,17 @@ nav svg,.menu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor
  #calc{top:0;right:0;bottom:0;width:320px;border-radius:0;border-width:0 0 0 1px;box-shadow:none;padding:24px 20px;overflow-y:auto}
  main{margin-right:320px}
 }
+.swt{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:20px}
+.swt i{position:relative;width:34px;height:20px;border-radius:10px;background:var(--line);flex:none;transition:background .15s}
+.swt i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:transform .15s}
+.swt[aria-checked=true] i{background:var(--acc)}
+.swt[aria-checked=true] i::after{transform:translateX(14px)}
+.qe{align-items:flex-end}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 100%}
+.qgrid label{margin:0}
+.qgrid input{padding:8px 10px;text-align:right}
+@media (min-width:900px){.qgrid{flex:3 1 480px}.qe>div:first-child{align-self:center}}
+@media (max-width:720px){.qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -187,7 +198,7 @@ const firebaseConfig = {
 <script>
 const DEFAULT_JENIS=['Orang lain','Pribadi'];
 const DEFAULT_KATEGORI=['Listrik & air','Gaji','Sewa','Transport','Lain-lain'];
-let bWaktu='bulan', fKat='', sMode='hari', sPilih=null, seret=null;
+let bWaktu='bulan', fKat='', sMode='hari', sPilih=null, seret=null, editCepat=false;
 let db, tab='stok', q='', fJenis='', fAkun='', fStatus='aktif', fWaktu='';
 let ref=null, server={}, base={}, pending=0, online=true;
 
@@ -234,7 +245,9 @@ function send(promise){
   pending++; status();
   promise.catch(e=>alert('GAGAL MENYIMPAN: '+e.message)).finally(()=>{pending--;status()});
 }
-function refresh(){if(seret?.aktif) return; base=server; db=fromTree(server); render(); if(anchor&&!anchor.isConnected) document.querySelector('#pilih').close();}
+let tahan=false, tertunda=false, memulihkan=false;
+const mengetik=()=>document.activeElement?.dataset?.dirty==='1';
+function refresh(){if(seret?.aktif) return; if(tahan||mengetik()){tertunda=true;return} tertunda=false; base=server; db=fromTree(server); render(); if(anchor&&!anchor.isConnected) document.querySelector('#pilih').close();}
 function save(){
   const changes=diff(base,toTree(db),'',{});
   if(Object.keys(changes).length) send(ref.update(changes));
@@ -617,10 +630,10 @@ const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
 const VIEW={
   stok(){
     const kurang=db.barang.filter(b=>!b.modal).length;
-    return [btn('barang','Barang','','p'),
+    return [`<div class="act"><button type="button" class="swt" role="switch" aria-checked="${editCepat}" data-a="editCepat"><i></i><span>Edit cepat</span></button>${btn('barang','Barang','','p')}</div>`,
     `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai jual stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}${card('Modal stok',rp(total(db.barang.map(b=>(b.modal||0)*(b.display+b.gudang)))))}${card('Potensi untung'+(kurang?' *':''),rp(total(db.barang.filter(b=>b.modal).map(b=>(b.harga-b.modal)*(b.display+b.gudang)))))}</div>
-    <div class="bar">${cari('Cari barang')}</div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya, belum ikut dihitung.</small>`:''}${db.barang.length>1?'<small class="hint">Tahan barang lalu geser untuk mengubah urutan.</small>':''}`,
-    ()=>list(items().map(b=>`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` (modal ${rp(b.modal)})`:''} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q?'class="list"':'class="list geser"')];
+    <div class="bar">${cari('Cari barang')}</div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya, belum ikut dihitung.</small>`:''}${editCepat?'<small class="hint">Ketik langsung di kolom, otomatis tersimpan. Enter pindah ke kolom berikutnya.</small>':db.barang.length>1?'<small class="hint">Tahan barang lalu geser untuk mengubah urutan.</small>':''}`,
+    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` (modal ${rp(b.modal)})`:''} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
     function items(){return urutBarang(db.barang.filter(b=>match(b.nama)))}
   },
   kas(){
@@ -695,13 +708,15 @@ function render(){
   $('#nav').innerHTML='<b>Catatan Usaha</b>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${svg(NAV[k])}<span>${t}</span></button>`).join('');
   const [action,top,rows]=VIEW[tab]();
   renderList=rows;
-  const geserChart=$('.scroll')?.scrollLeft;
+  const geserChart=$('.scroll')?.scrollLeft, fa=document.activeElement, fokus=fa?.dataset?.qe?{k:fa.dataset.qe,a:fa.selectionStart,b:fa.selectionEnd}:null;
   $('#main').innerHTML=`<header><h1>${JUDUL[tab]||TABS[tab]}</h1>${action}</header>${top}<div id="rows">${rows()}</div>`;
   const sc=$('.scroll'); if(sc) sc.scrollLeft=geserChart??sc.scrollWidth;
+  if(fokus){const el=$(`[data-qe="${fokus.k}"]`); if(el){memulihkan=true;el.focus();try{el.setSelectionRange(fokus.a,fokus.b)}catch(_){}memulihkan=false}}
 }
 const find=(k,id)=>db[k].find(x=>x.id===id);
 const ACT={
   barang:()=>formBarang(), editB:id=>formBarang(find('barang',id)), 
+  editCepat:()=>{editCepat=!editCepat;render()},
   hapusB:id=>{if(confirm('Hapus barang ini?')){db.barang=db.barang.filter(x=>x.id!==id);save()}},
   jual:formJual, kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
   piutang:()=>formPiutang(), editP:id=>formPiutang(find('piutang',id)), bayar:id=>bayar(find('piutang',id)), riwayat:id=>riwayat(find('piutang',id)),
@@ -834,6 +849,30 @@ function start(){
   });
 }
 /* warna status bar (jam, baterai) disamakan dengan halaman: terang saat mode terang, gelap saat mode gelap */
+/* ---------- edit cepat stok: tersimpan otomatis per kolom ---------- */
+document.addEventListener('input',e=>{if(e.target.dataset?.qe) e.target.dataset.dirty='1'});
+document.addEventListener('focusin',e=>{const el=e.target; if(el.dataset?.qe&&!memulihkan) setTimeout(()=>{if(document.activeElement===el&&el.dataset.dirty!=='1') el.select()},0)});
+document.addEventListener('keydown',e=>{
+  const el=e.target; if(e.key!=='Enter'||!el.dataset?.qe) return;
+  e.preventDefault();
+  const semua=[...document.querySelectorAll('[data-qe]')], next=semua[semua.indexOf(el)+1]?.dataset.qe;
+  el.blur(); /* memicu penyimpanan */
+  if(next) setTimeout(()=>document.querySelector(`[data-qe="${next}"]`)?.focus(),0);
+});
+document.addEventListener('change',e=>{
+  const el=e.target, k=el.dataset?.qe; if(!k) return;
+  delete el.dataset.dirty; tahan=true;
+  const [id,f]=k.split(':'), now=server.barang?.[id], teks=el.value.replace(/\D/g,'');
+  const asli=()=>{el.value=ribuan(f==='modal'&&!now?.modal?'':(now?.[f]??''))};
+  if(!now){toast('Barang sudah dihapus di perangkat lain.')}
+  else if((teks===''&&f!=='modal')||(f==='harga'&&+teks<1)){toast('Isi angka yang valid.');asli()}
+  else{
+    const v=+teks||0;
+    if((now[f]||0)!==v) send(ref.update({[`barang/${id}/${f}`]:v})); else asli();
+  }
+  setTimeout(()=>{tahan=false;if(tertunda) refresh()},0);
+});
+
 /* ---------- kalkulator ---------- */
 const calc={e:'',baru:false};
 const KEYS=[['C','⌫','%','/'],['7','8','9','*'],['4','5','6','-'],['1','2','3','+'],['0','.','=']];
