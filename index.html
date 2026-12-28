@@ -211,11 +211,12 @@ main.masuk>*{animation:naik .34s cubic-bezier(.2,.7,.2,1) both}
 main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation-delay:.08s}main.masuk>:nth-child(4){animation-delay:.12s}main.masuk>:nth-child(n+5){animation-delay:.16s}
 @media (max-width:720px){
  .brand{display:none}
- header{display:block}
- header h1{margin-bottom:12px}
- header>.act{display:flex;flex-wrap:nowrap;gap:8px}
- header>.act>*{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding-left:8px;padding-right:8px}
- header>button{width:100%}
+ header{flex-wrap:nowrap;margin-bottom:14px}
+ header h1{margin:0}
+ header>.act{display:flex;flex-wrap:nowrap;gap:8px;flex:none}
+ header>.act>*,header>button{white-space:nowrap;padding-left:14px;padding-right:14px}
+ .tb .lb{display:none}
+ .tb{padding:0;width:44px}
  .hero strong{font-size:30px}
  nav button.on{background:none}
  nav button.on svg{stroke-width:2.4}
@@ -336,6 +337,12 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
  .ring{animation:putar 16s linear infinite}
 }
 @media (prefers-reduced-motion:reduce){.logo.anim,.logo .sg,.daun{animation:none!important}.lw::before,.lw::after{display:none}.lbrand h2 span{opacity:1!important}}
+.bar.tools{flex-wrap:nowrap}
+.bar.tools>input{min-width:0}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:44px;padding:0 14px}
+.tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb[aria-checked=true]{background:var(--tint);color:var(--acc);border-color:var(--acc)}
+.tb.p{padding:0 14px}
 </style>
 </head>
 <body>
@@ -419,7 +426,7 @@ function status(){
   const el=document.querySelector('#status');
   document.querySelector('#saving').hidden=!ref||!online||!pending;
   el.hidden=!ref||online;
-  el.textContent=pending?'Offline: belum tersimpan, jangan tutup halaman':'Offline';
+  el.textContent=pending?'Luring: data belum tersimpan, jangan tutup halaman':'Luring';
 }
 function send(promise){
   pending++; status();
@@ -456,7 +463,7 @@ function dalamWaktu(s,fWaktu){
   }
   return true;
 }
-const AKUN={cash:'Cash',digital:'Digital'};
+const AKUN={cash:'Tunai',digital:'Digital'};
 
 /* ---------- pilihan custom ---------- */
 const CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -555,7 +562,7 @@ function form(title,fields,onOk,okText='Simpan'){
 /* barang lama (belum punya urutan) tetap A-Z di atas; barang baru masuk paling bawah */
 const urutBarang=a=>[...a].sort((x,y)=>(x.urut??-1)-(y.urut??-1)||x.nama.localeCompare(y.nama));
 function formBarang(b){
-  form(b?'Edit barang':'Tambah barang',[
+  form(b?'Ubah barang':'Tambah barang',[
     {name:'nama',label:'Nama barang',value:b?.nama},
     {name:'harga',label:'Harga jual (Rp)',type:'rp',value:b?.harga},
     {name:'modal',label:'Harga modal (Rp, opsional)',type:'rp',optional:true,value:b?.modal||''},
@@ -578,24 +585,24 @@ function formKas(){
   ],v=>{db.kas.push({id:uid(),...v})});
 }
 function formTransfer(){
-  form('Pindah saldo',[
-    {name:'dari',label:'Arah',options:[['cash','Cash → Digital'],['digital','Digital → Cash']],value:'cash'},
+  form('Pemindahan saldo',[
+    {name:'dari',label:'Arah',options:[['cash','Tunai → Digital'],['digital','Digital → Tunai']],value:'cash'},
     {name:'jumlah',label:'Jumlah (Rp)',type:'rp',min:1},
     {name:'tanggal',label:'Tanggal',type:'date',value:today()},
   ],v=>{
     const ke=v.dari==='cash'?'digital':'cash', grup=uid();
     const base={jumlah:v.jumlah,tanggal:v.tanggal,grup};
-    db.kas.push({id:uid(),...base,akun:v.dari,arah:'keluar',ket:'Pindah ke '+AKUN[ke]},
-                {id:uid(),...base,akun:ke,arah:'masuk',ket:'Pindah dari '+AKUN[v.dari]});
+    db.kas.push({id:uid(),...base,akun:v.dari,arah:'keluar',ket:'Dipindahkan ke '+AKUN[ke]},
+                {id:uid(),...base,akun:ke,arah:'masuk',ket:'Dipindahkan dari '+AKUN[v.dari]});
   },'Pindahkan');
 }
 function formJual(){
-  if(!db.barang.length) return alert('Belum ada barang. Tambah dulu di halaman Stok.');
+  if(!db.barang.length) return alert('Belum ada barang. Tambahkan terlebih dahulu pada halaman Stok.');
   const d=$('#dlg');
   const items=urutBarang(db.barang);
   d.innerHTML=`<form novalidate><h2>Penjualan barang</h2><input id="cariJual" placeholder="Cari barang" autocomplete="off">
     <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)} · stok ${b.display+b.gudang}</div></div><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"${b.display+b.gudang?'':' disabled'}></div>`).join('')}</div>
-    <label>Dibayar pakai${pilihan(akunOpt,'cash',{label:'Dibayar pakai',name:'akun'})}</label>
+    <label>Dibayar dengan${pilihan(akunOpt,'cash',{label:'Dibayar dengan',name:'akun'})}</label>
     <div class="total"><span>Total</span><span id="totalJual">Rp0</span></div>
     <div class="foot"><button type="button" data-x>Batal</button><button class="p">Jual</button></div></form>`;
   const qty=[...d.querySelectorAll('[data-q]')];
@@ -608,13 +615,13 @@ function formJual(){
   d.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const pilih=dipilih();
-    if(!pilih.length) return alert('Isi jumlah barang yang dijual.');
+    if(!pilih.length) return alert('Isikan jumlah barang yang dijual.');
     const inc=firebase.database.ServerValue.increment, ubah={}, rinci={}, diisi=[];
     for(const {b,n} of pilih){
       const now=server.barang?.[b.id];
-      if(!now) return alert(b.nama+' sudah dihapus di perangkat lain.');
+      if(!now) return alert(b.nama+' telah dihapus pada perangkat lain.');
       if(!Number.isInteger(n)||n<1) return alert('Jumlah '+b.nama+' tidak valid.');
-      if(n>now.display+now.gudang) return alert(`Stok ${b.nama} tinggal ${now.display+now.gudang}.`);
+      if(n>now.display+now.gudang) return alert(`Stok ${b.nama} tersisa ${now.display+now.gudang}.`);
       /* ambil dari display dulu, kurangnya dari gudang */
       const display=Math.min(n,now.display), gudang=n-display;
       /* display tinggal 1 (atau kurang): otomatis ambil 2 dari gudang */
@@ -629,18 +636,18 @@ function formJual(){
       jumlah:total(list.map(x=>x.harga*x.qty)),ket:'Penjualan: '+list.map(x=>`${x.nama} ×${x.qty}`).join(', '),items:rinci};
     send(ref.update(ubah));
     d.close();
-    if(diisi.length) toast('Display diisi dari gudang: '+diisi.join(', '));
+    if(diisi.length) toast('Display diisi ulang dari gudang: '+diisi.join(', '));
   };
   d.showModal();
 }
 /* ---------- belanja stok: stok bertambah, uangnya keluar dari kas ---------- */
 function formBelanja(pref){
-  if(!db.barang.length) return alert('Belum ada barang. Tambah dulu di halaman Stok.');
+  if(!db.barang.length) return alert('Belum ada barang. Tambahkan terlebih dahulu pada halaman Stok.');
   const d=$('#dlg'), items=urutBarang(db.barang);
-  d.innerHTML=`<form novalidate><h2>Belanja stok</h2><input id="cariBeli" placeholder="Cari barang" autocomplete="off">
-    <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">stok ${b.display+b.gudang}${b.modal?` · modal ${rp(b.modal)}`:''}</div></div><div class="beli"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Jml" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"><input type="text" inputmode="numeric" autocomplete="off" data-rp placeholder="Harga beli" aria-label="Harga beli ${esc(b.nama)}" data-p="${b.id}" value="${ribuan(b.modal||'')}"></div></div>`).join('')}</div>
+  d.innerHTML=`<form novalidate><h2>Belanja</h2><input id="cariBeli" placeholder="Cari barang" autocomplete="off">
+    <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">stok ${b.display+b.gudang}${b.modal?` · modal ${rp(b.modal)}`:''}</div></div><div class="beli"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Jumlah" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"><input type="text" inputmode="numeric" autocomplete="off" data-rp placeholder="Harga beli" aria-label="Harga beli ${esc(b.nama)}" data-p="${b.id}" value="${ribuan(b.modal||'')}"></div></div>`).join('')}</div>
     <label>Masuk ke${pilihan([['gudang','Gudang'],['display','Display']],'gudang',{label:'Masuk ke',name:'ke'})}</label>
-    <label>Dibayar pakai${pilihan([...akunOpt,['','Tidak dicatat di kas']],'cash',{label:'Dibayar pakai',name:'akun'})}</label>
+    <label>Dibayar dengan${pilihan([...akunOpt,['','Tidak dicatat di kas']],'cash',{label:'Dibayar dengan',name:'akun'})}</label>
     <div class="total"><span>Total belanja</span><span id="totalBeli">Rp0</span></div>
     <div class="foot"><button type="button" data-x>Batal</button><button class="p">Simpan</button></div></form>`;
   const baris=items.map(b=>({b,q:d.querySelector(`[data-q="${b.id}"]`),p:d.querySelector(`[data-p="${b.id}"]`)}));
@@ -653,12 +660,12 @@ function formBelanja(pref){
   form.onsubmit=e=>{
     e.preventDefault();
     const pilih=baris.filter(r=>r.q.value!==''&&jml(r)!==0);
-    if(!pilih.length) return alert('Isi jumlah barang yang dibeli.');
+    if(!pilih.length) return alert('Isikan jumlah barang yang dibeli.');
     const fd=new FormData(form), ke=fd.get('ke'), akun=fd.get('akun');
     const inc=firebase.database.ServerValue.increment, ubah={}, rinci={};
     for(const r of pilih){
       const now=server.barang?.[r.b.id], n=jml(r);
-      if(!now) return alert(r.b.nama+' sudah dihapus di perangkat lain.');
+      if(!now) return alert(r.b.nama+' telah dihapus pada perangkat lain.');
       if(!Number.isInteger(n)||n<1) return alert('Jumlah '+r.b.nama+' tidak valid.');
       const h=harga(r);
       ubah[`barang/${r.b.id}/${ke}`]=inc(n);
@@ -667,9 +674,9 @@ function formBelanja(pref){
     }
     const list=Object.values(rinci), jumlah=total(list.map(x=>x.harga*x.qty));
     if(akun){
-      if(jumlah<=0) return alert('Isi harga beli supaya tercatat di kas, atau pilih "Tidak dicatat di kas".');
+      if(jumlah<=0) return alert('Isikan harga beli agar tercatat di kas, atau pilih "Tidak dicatat di kas".');
       ubah['kas/'+uid()]={akun,arah:'keluar',tanggal:today(),jumlah,belanja:true,items:rinci,
-        ket:'Belanja stok: '+list.map(x=>`${x.nama} ×${x.qty}`).join(', ')};
+        ket:'Belanja: '+list.map(x=>`${x.nama} ×${x.qty}`).join(', ')};
     }
     send(ref.update(ubah));
     d.close();
@@ -682,8 +689,8 @@ function hapusKas(t){
   if(t.belanja){
     const ada=Object.entries(t.items).filter(([id])=>server.barang?.[id]);
     const kurang=ada.find(([id,x])=>server.barang[id].display<(x.display||0)||server.barang[id].gudang<(x.gudang||0));
-    if(kurang) return alert(`Stok ${kurang[1].nama} sudah berkurang (terjual atau diubah), jadi belanja ini tidak bisa dibatalkan otomatis. Sesuaikan stoknya lewat Edit dulu, lalu coba hapus lagi.`);
-    if(!confirm('Hapus belanja ini? Stok barangnya dikurangi lagi.')) return;
+    if(kurang) return alert(`Stok ${kurang[1].nama} sudah berkurang (terjual atau diubah), sehingga belanja ini tidak dapat dibatalkan secara otomatis. Sesuaikan stoknya melalui menu Ubah terlebih dahulu, lalu coba hapus kembali.`);
+    if(!confirm('Hapus belanja ini? Stok barang akan dikurangi kembali.')) return;
     const inc=firebase.database.ServerValue.increment, ubah={['kas/'+t.id]:null};
     for(const [id,x] of ada){
       if(x.display) ubah[`barang/${id}/display`]=inc(-x.display);
@@ -692,7 +699,7 @@ function hapusKas(t){
     return send(ref.update(ubah));
   }
   if(t.items){
-    if(!confirm('Hapus penjualan ini? Stok barangnya dikembalikan.')) return;
+    if(!confirm('Hapus penjualan ini? Stok barang akan dikembalikan.')) return;
     const inc=firebase.database.ServerValue.increment, ubah={['kas/'+t.id]:null};
     for(const [id,x] of Object.entries(t.items)){
       if(!server.barang?.[id]) continue;
@@ -701,7 +708,7 @@ function hapusKas(t){
     }
     return send(ref.update(ubah));
   }
-  const extra=t.grup?' Kedua sisi pindah saldo ikut terhapus.':t.bayarId?' Pembayaran piutang terkait juga dibatalkan.':'';
+  const extra=t.grup?' Kedua sisi pemindahan saldo ikut terhapus.':t.bayarId?' Pembayaran piutang yang terkait juga dibatalkan.':'';
   if(!confirm('Hapus transaksi ini?'+extra)) return;
   db.kas=db.kas.filter(x=>x.id!==t.id&&!(t.grup&&x.grup===t.grup));
   if(t.bayarId) db.piutang.forEach(p=>p.bayar=p.bayar.filter(b=>b.id!==t.bayarId));
@@ -720,10 +727,10 @@ function formPiutang(p){
     {name:'ket',label:'Catatan (opsional)',value:p?.ket,optional:true},
   ];
   /* uang yang dipinjamkan hanya dicatat ke kas saat piutang dibuat */
-  if(!p) fields.push({name:'sumber',label:'Uangnya diambil dari kas?',options:kasOpt,value:''});
-  form(p?'Edit piutang':'Tambah piutang',fields,v=>{
+  if(!p) fields.push({name:'sumber',label:'Apakah uang diambil dari kas?',options:kasOpt,value:''});
+  form(p?'Ubah piutang':'Tambah piutang',fields,v=>{
     if(p){
-      if(v.jumlah<p.jumlah-sisa(p)) return 'Jumlah lebih kecil dari yang sudah dibayar.';
+      if(v.jumlah<p.jumlah-sisa(p)) return 'Jumlah lebih kecil daripada yang telah dibayar.';
       const k=db.kas.find(t=>t.pinjamId===p.id);
       if(k) Object.assign(k,{jumlah:v.jumlah,tanggal:v.tanggal,ket:'Piutang: '+v.nama});
       Object.assign(p,v); return;
@@ -759,14 +766,14 @@ function riwayat(p){
   d.showModal();
 }
 function tambahJenis(){
-  form('Tambah jenis piutang',[{name:'j',label:'Nama jenis (mis. Karyawan, Pelanggan, Supplier)'}],v=>{
+  form('Tambah jenis piutang',[{name:'j',label:'Nama jenis (misalnya Karyawan, Pelanggan, Pemasok)'}],v=>{
     if(!v.j) return 'Nama jenis wajib diisi.';
     if(db.jenis.some(x=>x.toLowerCase()===v.j.toLowerCase())) return 'Jenis itu sudah ada.';
     db.jenis.push(v.j);
   });
 }
 function hapusJenis(){
-  if(db.piutang.some(p=>p.jenis===fJenis)) return alert('Jenis ini masih dipakai. Pindahkan atau hapus piutangnya dulu.');
+  if(db.piutang.some(p=>p.jenis===fJenis)) return alert('Jenis ini masih digunakan. Pindahkan atau hapus piutangnya terlebih dahulu.');
   if(db.jenis.length===1) return alert('Minimal harus ada satu jenis.');
   if(!confirm(`Hapus jenis "${fJenis}"?`)) return;
   db.jenis=db.jenis.filter(j=>j!==fJenis); fJenis=''; save();
@@ -790,7 +797,7 @@ function tambahKategori(){
   });
 }
 function hapusKategori(){
-  if(db.kas.some(t=>t.beban===fKat)) return alert('Kategori ini sudah dipakai di catatan beban.');
+  if(db.kas.some(t=>t.beban===fKat)) return alert('Kategori ini telah digunakan pada catatan beban.');
   if(db.kategori.length===1) return alert('Minimal harus ada satu kategori.');
   if(!confirm(`Hapus kategori "${fKat}"?`)) return;
   db.kategori=db.kategori.filter(k=>k!==fKat); fKat=''; save();
@@ -820,7 +827,7 @@ const RENTANG={hari:'14 hari terakhir',minggu:'8 minggu terakhir',bulan:'12 bula
 
 /* ---------- aset perusahaan (terpisah dari Kas, ikut dihitung di Valuasi) ---------- */
 function formAset(a){
-  form(a?'Edit aset':'Tambah aset',[
+  form(a?'Ubah aset':'Tambah aset',[
     {name:'nama',label:'Nama aset',value:a?.nama},
     {name:'nilai',label:'Nilai (Rp)',type:'rp',min:1,value:a?.nilai},
     {name:'tanggal',label:'Tanggal diperoleh',type:'date',value:a?.tanggal||today()},
@@ -842,9 +849,9 @@ function importData(file){
   file.text().then(s=>{
     const d=JSON.parse(s);
     if(![d.barang,d.kas,d.piutang,d.jenis].every(Array.isArray)) throw 0;
-    if(!confirm('Semua data sekarang akan DIGANTI dengan isi backup. Lanjut?')) return;
+    if(!confirm('Seluruh data saat ini akan DIGANTI dengan isi cadangan. Lanjutkan?')) return;
     send(ref.set(toTree(d)));
-  }).catch(()=>alert('File backup tidak valid.'));
+  }).catch(()=>alert('Berkas cadangan tidak valid.'));
 }
 
 /* ---------- tampilan ---------- */
@@ -877,17 +884,17 @@ const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
 const VIEW={
   stok(){
     const kurang=db.barang.filter(b=>!b.modal).length;
-    return [`<div class="act"><button type="button" class="swt" role="switch" aria-checked="${editCepat}" data-a="editCepat"><i></i><span>Edit cepat</span></button>${btnI('belanja','Belanja stok',IKON.keranjang)}${btn('barang','Barang','','p')}</div>`,
+    return [`<div class="act">${btn('barang','Barang','','p')}</div>`,
     `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai jual stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}${card('Modal stok',rp(total(db.barang.map(b=>(b.modal||0)*(b.display+b.gudang)))))}${card('Potensi untung'+(kurang?' *':''),rp(total(db.barang.filter(b=>b.modal).map(b=>(b.harga-b.modal)*(b.display+b.gudang)))))}</div>
-    <div class="bar">${cari('Cari barang')}</div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya, belum ikut dihitung.</small>`:''}${editCepat?'<small class="hint">Ketik langsung di kolom, otomatis tersimpan. Enter pindah ke kolom berikutnya.</small>':db.barang.length>1?'<small class="hint">Tahan barang lalu geser untuk mengubah urutan.</small>':''}`,
-    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` · modal ${rp(b.modal)}`:''}</div><div class="pils"><span class="pil${b.display<=1&&b.display+b.gudang>0?' warn':''}">Display <b>${b.display}</b></span><span class="pil">Gudang <b>${b.gudang}</b></span>${b.display+b.gudang===0?'<span class="pil bad">Habis</span>':''}</div></div><div class="act">${ico('tambahS','Belanja / tambah stok',b.id,IKON.keranjang)}${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
+    <div class="bar tools">${cari('Cari barang')}<button type="button" class="tb" role="switch" aria-checked="${editCepat}" data-a="editCepat" title="Ubah cepat" aria-label="Ubah cepat">${svg(IKON.edit)}<span class="lb">Ubah cepat</span></button><button type="button" class="tb" data-a="belanja" title="Belanja" aria-label="Belanja">${svg(IKON.keranjang)}<span class="lb">Belanja</span></button></div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya sehingga belum ikut dihitung.</small>`:''}${editCepat?'<small class="hint">Ketik langsung pada kolom; perubahan tersimpan otomatis. Tombol Enter berpindah ke kolom berikutnya.</small>':db.barang.length>1?'<small class="hint">Tekan dan tahan barang, lalu geser untuk mengubah urutan.</small>':''}`,
+    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` · modal ${rp(b.modal)}`:''}</div><div class="pils"><span class="pil${b.display<=1&&b.display+b.gudang>0?' warn':''}">Display <b>${b.display}</b></span><span class="pil">Gudang <b>${b.gudang}</b></span>${b.display+b.gudang===0?'<span class="pil bad">Habis</span>':''}</div></div><div class="act">${ico('tambahS','Belanja barang',b.id,IKON.keranjang)}${ico('editB','Ubah',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
     function items(){return urutBarang(db.barang.filter(b=>match(b.nama)))}
   },
   kas(){
-    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','Transaksi','','')}${btnI('belanja','Belanja stok',IKON.keranjang)}</div>`,
-    `<div class="sum">${card('Saldo cash',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
-    <div class="bar duo">${pilihan([['','Semua'],...akunOpt],fAkun,{label:'Pencatatan',filter:'fAkun'})}${btn('transfer','Pindah saldo','','')}</div>
-    <div class="bar">${cari('Cari keterangan')}</div><div class="chips" aria-label="Filter riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
+    return [`<div class="act">${btn('jual','Jual','','p')}${btn('kas','Transaksi','','')}<button type="button" class="tb" data-a="belanja" title="Belanja" aria-label="Belanja">${svg(IKON.keranjang)}<span class="lb">Belanja</span></button></div>`,
+    `<div class="sum">${card('Saldo tunai',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
+    <div class="bar duo">${pilihan([['','Semua'],...akunOpt],fAkun,{label:'Pencatatan',filter:'fAkun'})}${btn('transfer','Pemindahan saldo','','')}</div>
+    <div class="bar">${cari('Cari keterangan')}</div><div class="chips" aria-label="Saring riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
     ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&dalamWaktu(t.tanggal,fWaktu)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${ico('hapusK','Hapus',t.id,IKON.hapus,'bad')}</div>`),fWaktu?'Tidak ada transaksi di periode ini':'Belum ada transaksi')];
   },
   piutang(){
@@ -897,7 +904,7 @@ const VIEW={
     `<div class="sum">${card('Belum dibayar'+(fJenis?' ('+esc(fJenis)+')':''),rp(total(dalam.map(sisa))))}${card('Lewat jatuh tempo',rp(total(dalam.filter(telat).map(sisa))))}</div>
     <div class="bar duo">${pilihan([['','Semua jenis'],...db.jenis.map(j=>[j,j])],fJenis,{label:'Jenis piutang',filter:'fJenis'})}${pilihan([['aktif','Belum lunas'],['lunas','Lunas'],['','Semua status']],fStatus,{label:'Status',filter:'fStatus'})}</div>
     <div class="bar">${cari('Cari nama')}${fJenis?btn('hapusJ','Hapus jenis','','bad'):''}</div>`,
-    ()=>list(dalam.filter(p=>match(p.nama)&&(!fStatus||(fStatus==='lunas')===(sisa(p)===0))).map(p=>`<div class="row"><div><b>${esc(p.nama)}</b><div class="mut">${esc(p.jenis)} · ${tgl(p.tanggal)}${p.tempo?` · <span class="${telat(p)?'minus':''}">tempo ${tgl(p.tempo)}</span>`:''}${p.ket?' · '+esc(p.ket):''}</div></div><div class="val">${sisa(p)?rp(sisa(p)):'<span class="plus">Lunas</span>'}<div class="mut">dari ${rp(p.jumlah)}</div></div><div class="act">${sisa(p)?btn('bayar','Bayar',p.id,'s ok'):''}${ico('riwayat','Riwayat',p.id,IKON.riwayat)}${ico('editP','Edit',p.id,IKON.edit)}${ico('hapusP','Hapus',p.id,IKON.hapus,'bad')}</div></div>`),'Tidak ada piutang di sini')];
+    ()=>list(dalam.filter(p=>match(p.nama)&&(!fStatus||(fStatus==='lunas')===(sisa(p)===0))).map(p=>`<div class="row"><div><b>${esc(p.nama)}</b><div class="mut">${esc(p.jenis)} · ${tgl(p.tanggal)}${p.tempo?` · <span class="${telat(p)?'minus':''}">tempo ${tgl(p.tempo)}</span>`:''}${p.ket?' · '+esc(p.ket):''}</div></div><div class="val">${sisa(p)?rp(sisa(p)):'<span class="plus">Lunas</span>'}<div class="mut">dari ${rp(p.jumlah)}</div></div><div class="act">${sisa(p)?btn('bayar','Bayar',p.id,'s ok'):''}${ico('riwayat','Riwayat',p.id,IKON.riwayat)}${ico('editP','Ubah',p.id,IKON.edit)}${ico('hapusP','Hapus',p.id,IKON.hapus,'bad')}</div></div>`),'Tidak ada piutang di sini')];
   },
   beban(){
     const semua=db.kas.filter(t=>t.beban), pilih=semua.filter(t=>!fKat||t.beban===fKat);
@@ -911,15 +918,15 @@ const VIEW={
     const urut=[...db.aset].sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
     return [btn('aset','Aset','','p'),
     `<div class="sum">${card('Total nilai aset',rp(total(db.aset.map(a=>a.nilai))))}${card('Jumlah aset',db.aset.length)}</div><div class="bar">${cari('Cari aset')}</div>`,
-    ()=>list(urut.filter(a=>match(a.nama)).map(a=>`<div class="row"><div><b>${esc(a.nama)}</b><div class="mut">${tgl(a.tanggal)}${a.catatan?' · '+esc(a.catatan):''}</div></div><span class="val">${rp(a.nilai)}</span><div class="act">${ico('editA','Edit',a.id,IKON.edit)}${ico('hapusA','Hapus',a.id,IKON.hapus,'bad')}</div></div>`),'Belum ada aset')];
+    ()=>list(urut.filter(a=>match(a.nama)).map(a=>`<div class="row"><div><b>${esc(a.nama)}</b><div class="mut">${tgl(a.tanggal)}${a.catatan?' · '+esc(a.catatan):''}</div></div><span class="val">${rp(a.nilai)}</span><div class="act">${ico('editA','Ubah',a.id,IKON.edit)}${ico('hapusA','Hapus',a.id,IKON.hapus,'bad')}</div></div>`),'Belum ada aset')];
   },
   valuasi(){
     const stok=total(db.barang.map(b=>b.harga*(b.display+b.gudang))), cash=saldo('cash'), digital=saldo('digital'), piutang=total(db.piutang.map(sisa)), aset=total(db.aset.map(a=>a.nilai));
     const semua=stok+cash+digital+piutang+aset, dasar=total([stok,cash,digital,piutang,aset].map(n=>Math.max(0,n)));
     const baris=(nama,n,ket)=>`<div class="row"><div><b>${nama}</b><div class="mut">${ket}</div></div><span class="val${n<0?' minus':''}">${rp(n)}</span><div class="meter" style="flex-basis:100%;margin:0"><i style="width:${dasar?Math.max(0,n)/dasar*100:0}%"></i></div></div>`;
     const rinci=db.jenis.map(j=>[j,total(db.piutang.filter(p=>p.jenis===j).map(sisa))]).filter(x=>x[1]).map(([j,n])=>`<div class="row sub"><div class="mut">Piutang ${esc(j)}</div><span class="mut">${rp(n)}</span></div>`).join('');
-    return ['',`<div class="hero"><small class="mut">Total yang dimiliki usaha</small><strong>${rp(semua)}</strong></div>`,
-    ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang cash',cash,'Saldo kas cash')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div>`];
+    return ['',`<div class="hero"><small class="mut">Total kekayaan usaha</small><strong>${rp(semua)}</strong></div>`,
+    ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang tunai',cash,'Saldo kas tunai')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div>`];
   },
   statistik(){
     const jual=db.kas.filter(t=>t.items&&!t.belanja);
@@ -944,10 +951,10 @@ const VIEW={
   },
   data(){
     const item=(a,judul,ket,ikon,c='')=>`<button class="${c}" data-a="${a}">${svg(ikon)}<span><b>${judul}</b><small class="mut">${ket}</small></span></button>`;
-    return ['',`<div class="menu" style="margin-bottom:12px"><div>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>')}<span><small class="mut">Login sebagai</small><b>${esc(firebase.auth().currentUser.email)}</b></span></div></div>
-    <div class="menu" style="margin-bottom:12px">${item('export','Download backup','Simpan salinan semua data','<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>')}${item('import','Pulihkan dari backup','Ganti data dengan isi file backup','<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>')}</div>
-    <div class="menu" style="margin-bottom:12px">${item('pin','PIN masuk',pinAktif()?'Aktif di perangkat ini. Ketuk untuk ubah atau hapus.':'Belum diatur. Dipakai saat lupa password.','<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>')}${item('bantuan','Pintasan keyboard','Daftar pintasan untuk bekerja lebih cepat','<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>')}</div>
-    <div class="menu">${item('logout','Keluar','Logout dari perangkat ini','<path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/>','bad')}</div><input type="file" id="file" accept=".json,application/json" hidden>`,()=>''];
+    return ['',`<div class="menu" style="margin-bottom:12px"><div>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>')}<span><small class="mut">Masuk sebagai</small><b>${esc(firebase.auth().currentUser.email)}</b></span></div></div>
+    <div class="menu" style="margin-bottom:12px">${item('export','Unduh cadangan','Simpan salinan semua data','<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>')}${item('import','Pulihkan dari cadangan','Ganti data dengan isi berkas cadangan','<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>')}</div>
+    <div class="menu" style="margin-bottom:12px">${item('pin','PIN masuk',pinAktif()?'Aktif pada perangkat ini. Ketuk untuk mengubah atau menghapus.':'Belum diatur. Digunakan saat lupa kata sandi.','<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>')}${item('bantuan','Pintasan papan ketik','Daftar pintasan untuk bekerja lebih cepat','<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>')}</div>
+    <div class="menu">${item('logout','Keluar','Keluar dari perangkat ini','<path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/>','bad')}</div><input type="file" id="file" accept=".json,application/json" hidden>`,()=>''];
   }
 };
 
@@ -969,12 +976,12 @@ const ACT={
   hapusB:id=>{if(confirm('Hapus barang ini?')){db.barang=db.barang.filter(x=>x.id!==id);save()}},
   jual:formJual, belanja:()=>formBelanja(), tambahS:id=>formBelanja(id), kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
   piutang:()=>formPiutang(), editP:id=>formPiutang(find('piutang',id)), bayar:id=>bayar(find('piutang',id)), riwayat:id=>riwayat(find('piutang',id)),
-  hapusP:id=>{if(confirm('Hapus piutang ini? Catatan di Kas tetap ada (hapus manual di tab Kas kalau salah input).')){db.piutang=db.piutang.filter(x=>x.id!==id);save()}},
+  hapusP:id=>{if(confirm('Hapus piutang ini? Catatan pada Kas tetap ada (hapus secara manual pada halaman Kas jika terjadi kesalahan pengisian).')){db.piutang=db.piutang.filter(x=>x.id!==id);save()}},
   aset:()=>formAset(), editA:id=>formAset(find('aset',id)),
   hapusA:id=>{if(confirm('Hapus aset ini?')){db.aset=db.aset.filter(x=>x.id!==id);save()}},
   jenis:tambahJenis, hapusJ:hapusJenis, beban:formBeban, kategori:tambahKategori, hapusKat:hapusKategori, export:exportData, import:()=>$('#file').click(),
   bantuan, pin:()=>aturPin(),
-  logout:()=>{const d=$('#dlg');d.innerHTML=`<form novalidate><h2>Keluar dari akun?</h2><p class="mut" style="margin-bottom:16px">${pending?'Ada data yang belum tersimpan. ':''}Lu harus masuk lagi dengan email dan password.</p><div class="foot"><button type="button" data-x>Batal</button><button class="p bad2" autofocus>Ya, keluar</button></div></form>`;d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();d.close();firebase.auth().signOut()};d.showModal()},
+  logout:()=>{const d=$('#dlg');d.innerHTML=`<form novalidate><h2>Keluar dari akun?</h2><p class="mut" style="margin-bottom:16px">${pending?'Ada data yang belum tersimpan. ':''}Anda harus masuk kembali dengan email dan kata sandi.</p><div class="foot"><button type="button" data-x>Batal</button><button class="p bad2" autofocus>Ya, keluar</button></div></form>`;d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();d.close();firebase.auth().signOut()};d.showModal()},
 };
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]'), a=e.target.closest('[data-a]');
@@ -1090,32 +1097,32 @@ async function bukaVault(v,pin){
 }
 const pinLemah=p=>/^(\d)\1{5}$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p)||/^(\d\d)\1\1$/.test(p)||/^(\d\d\d)\1$/.test(p);
 function aturPin(){
-  if(!window.crypto?.subtle) return alert('PIN butuh koneksi aman (https). Buka aplikasi lewat alamat https.');
+  if(!window.crypto?.subtle) return alert('PIN memerlukan koneksi aman (https). Buka aplikasi melalui alamat https.');
   const d=$('#dlg'), aktif=pinAktif();
   d.innerHTML=`<form novalidate><h2>${aktif?'Ubah PIN':'Atur PIN'}</h2>
-    <p class="mut" style="margin-bottom:12px">PIN 6 angka dipakai untuk masuk lewat "Lupa password?" dan hanya berlaku di perangkat ini.</p>
-    <label>Password akun saat ini<input name="pw" type="password" autocomplete="current-password"></label>
+    <p class="mut" style="margin-bottom:12px">PIN 6 angka digunakan untuk masuk melalui "Lupa kata sandi?" dan hanya berlaku pada perangkat ini.</p>
+    <label>Kata sandi akun saat ini<input name="pw" type="password" autocomplete="current-password"></label>
     <label>PIN baru (6 angka)<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
     <label>Ulangi PIN<input name="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
     <p class="minus" id="pinErr" role="alert"></p>
     <div class="foot">${aktif?'<button type="button" class="bad" data-hapus>Hapus PIN</button>':''}<button type="button" data-x>Batal</button><button class="p">Simpan</button></div></form>`;
   d.querySelector('[data-x]').onclick=()=>d.close();
-  d.querySelector('[data-hapus]')?.addEventListener('click',()=>{if(confirm('Hapus PIN di perangkat ini?')){hapusVault();d.close();toast('PIN dihapus.');if(tab==='data')render()}});
+  d.querySelector('[data-hapus]')?.addEventListener('click',()=>{if(confirm('Hapus PIN pada perangkat ini?')){hapusVault();d.close();toast('PIN dihapus.');if(tab==='data')render()}});
   d.querySelectorAll('[name=pin],[name=pin2]').forEach(i=>i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'').slice(0,6)}));
   d.querySelector('form').onsubmit=async e=>{
     e.preventDefault();
     const f=new FormData(e.target), pw=f.get('pw'), pin=f.get('pin'), err=m=>{$('#pinErr').textContent=m};
-    if(!pw) return err('Isi password akun saat ini.');
+    if(!pw) return err('Isikan kata sandi akun saat ini.');
     if(!/^\d{6}$/.test(pin)) return err('PIN harus 6 angka.');
-    if(pin!==f.get('pin2')) return err('Ulangi PIN tidak sama.');
-    if(pinLemah(pin)) return err('PIN terlalu mudah ditebak. Hindari 123456 atau angka kembar.');
+    if(pin!==f.get('pin2')) return err('Pengulangan PIN tidak sama.');
+    if(pinLemah(pin)) return err('PIN terlalu mudah ditebak. Hindari 123456 atau angka yang sama berulang.');
     const tb=e.target.querySelector('button.p'), u=firebase.auth().currentUser;
     tb.disabled=true; tb.classList.add('sk'); err('');
     try{ await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw)) }
-    catch(_){ tb.disabled=false; tb.classList.remove('sk'); return err('Password salah.') }
+    catch(_){ tb.disabled=false; tb.classList.remove('sk'); return err('Kata sandi salah.') }
     try{ await simpanVault(u.email,pw,pin) }
-    catch(_){ tb.disabled=false; tb.classList.remove('sk'); return err('Gagal menyimpan PIN di perangkat ini.') }
-    d.close(); toast('PIN aktif di perangkat ini.'); if(tab==='data') render();
+    catch(_){ tb.disabled=false; tb.classList.remove('sk'); return err('Gagal menyimpan PIN pada perangkat ini.') }
+    d.close(); toast('PIN aktif pada perangkat ini.'); if(tab==='data') render();
   };
   d.showModal();
 }
@@ -1140,13 +1147,13 @@ function loginForm(err){
   const v=ambilVault();
   $('.lcard').innerHTML=`<h1>Masuk</h1><p class="sub">Selamat datang kembali.</p><form id="fLogin">
     <label>Email<input name="email" type="email" autocomplete="username" required value="${esc(v?.email||'')}"></label>
-    <label>Password<span class="pw"><input name="pass" type="password" autocomplete="current-password" required><button type="button" class="ico mata" aria-label="Tampilkan password" aria-pressed="false">${MATA}</button></span></label>
-    <div class="lupa"><button type="button" class="link" data-lupa>Lupa password?</button></div>
+    <label>Kata sandi<span class="pw"><input name="pass" type="password" autocomplete="current-password" required><button type="button" class="ico mata" aria-label="Tampilkan kata sandi" aria-pressed="false">${MATA}</button></span></label>
+    <div class="lupa"><button type="button" class="link" data-lupa>Lupa kata sandi?</button></div>
     <button class="p besar">Masuk</button><p class="minus" id="err" role="alert">${esc(err||'')}</p></form>`;
   const em=$('#fLogin [name=email]'), pw=$('#fLogin [name=pass]');
   (em.value?pw:em).focus();
   em.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pw.focus()}});
-  $('#fLogin .mata').onclick=e=>{const b=e.currentTarget, t=pw.type==='password';pw.type=t?'text':'password';b.setAttribute('aria-pressed',t);b.setAttribute('aria-label',t?'Sembunyikan password':'Tampilkan password')};
+  $('#fLogin .mata').onclick=e=>{const b=e.currentTarget, t=pw.type==='password';pw.type=t?'text':'password';b.setAttribute('aria-pressed',t);b.setAttribute('aria-label',t?'Sembunyikan kata sandi':'Tampilkan kata sandi')};
   $('#fLogin [data-lupa]').onclick=lupaView;
   $('#fLogin').onsubmit=e=>{
     e.preventDefault();
@@ -1155,17 +1162,17 @@ function loginForm(err){
     const tombol=e.target.querySelector('button.p');
     tombol.disabled=true; tombol.classList.add('sk');
     firebase.auth().signInWithEmailAndPassword(email,pass)
-      .catch(()=>{tombol.disabled=false;tombol.classList.remove('sk');$('#err').textContent='Gagal masuk. Cek email, password, dan koneksi.'});
+      .catch(()=>{tombol.disabled=false;tombol.classList.remove('sk');$('#err').textContent='Gagal masuk. Periksa email, kata sandi, dan koneksi.'});
   };
 }
 function lupaView(){
   const v=ambilVault();
-  $('.lcard').innerHTML=`<button type="button" class="link kembali" data-kembali>← Kembali</button><h1>Lupa password?</h1>
+  $('.lcard').innerHTML=`<button type="button" class="link kembali" data-kembali>← Kembali</button><h1>Lupa kata sandi?</h1>
     ${v?`<p class="sub">Masukkan 6 angka PIN untuk masuk sebagai <b>${esc(v.email)}</b>.</p>
       <div class="pinbox" id="pinbox"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN 6 angka"><div class="dots" aria-hidden="true">${'<i></i>'.repeat(6)}</div></div><p class="sub" id="pinInfo" role="status"></p>`
-    :`<p class="sub">PIN belum diatur di perangkat ini. PIN diatur dari menu Data setelah masuk.</p>`}
-    <div class="pisah"><span>atau reset lewat email</span></div>
-    <form id="fReset"><label>Email<input name="email" type="email" value="${esc(v?.email||'')}" required></label><button class="besar">Kirim link reset password</button><p class="sub" id="rmsg" role="status"></p></form>`;
+    :`<p class="sub">PIN belum diatur pada perangkat ini. Atur PIN melalui menu Data setelah masuk.</p>`}
+    <div class="pisah"><span>atau atur ulang melalui email</span></div>
+    <form id="fReset"><label>Email<input name="email" type="email" value="${esc(v?.email||'')}" required></label><button class="besar">Kirim tautan atur ulang kata sandi</button><p class="sub" id="rmsg" role="status"></p></form>`;
   $('[data-kembali]').onclick=()=>loginForm();
   const inp=$('#pinIn');
   if(inp){
@@ -1178,8 +1185,8 @@ function lupaView(){
     e.preventDefault();
     const em=new FormData(e.target).get('email').trim(), msg=$('#rmsg'), tb=e.target.querySelector('button');
     tb.disabled=true; msg.className='sub'; msg.textContent='Mengirim…';
-    try{ await firebase.auth().sendPasswordResetEmail(em); msg.textContent='Jika email terdaftar, link reset sudah dikirim. Cek inbox dan folder spam.' }
-    catch(er){ msg.className='sub minus'; msg.textContent=/invalid-email/.test(er.code||'')?'Format email tidak valid.':/too-many/.test(er.code||'')?'Terlalu banyak percobaan. Coba lagi nanti.':'Gagal mengirim. Cek koneksi internet.' }
+    try{ await firebase.auth().sendPasswordResetEmail(em); msg.textContent='Jika email terdaftar, tautan pengaturan ulang telah dikirim. Periksa kotak masuk dan folder spam.' }
+    catch(er){ msg.className='sub minus'; msg.textContent=/invalid-email/.test(er.code||'')?'Format email tidak valid.':/too-many/.test(er.code||'')?'Terlalu banyak percobaan. Coba lagi nanti.':'Gagal mengirim. Periksa koneksi internet.' }
     tb.disabled=false;
   };
 }
@@ -1191,7 +1198,7 @@ async function cobaPin(pin,dots){
   try{ pw=await bukaVault(v,pin) }
   catch(_){
     v.gagal=(v.gagal||0)+1;
-    if(v.gagal>=PIN_MAX){hapusVault();return loginForm(`PIN salah ${PIN_MAX} kali, jadi PIN dihapus. Masuk dengan password atau reset lewat email.`)}
+    if(v.gagal>=PIN_MAX){hapusVault();return loginForm(`PIN salah ${PIN_MAX} kali, sehingga PIN dihapus. Masuklah dengan kata sandi atau atur ulang melalui email.`)}
     tulisVault(v);
     box.classList.remove('salah'); void box.offsetWidth; box.classList.add('salah');
     inp.disabled=false; inp.value=''; dots(); inp.focus();
@@ -1199,15 +1206,15 @@ async function cobaPin(pin,dots){
   }
   try{ await firebase.auth().signInWithEmailAndPassword(v.email,pw) }
   catch(e){
-    if(/wrong-password|invalid-credential|invalid-login|user-not-found/.test(e.code||'')){hapusVault();return loginForm('Password sudah berubah, jadi PIN dihapus. Masuk dengan password baru lalu atur PIN lagi.')}
-    inp.disabled=false; inp.value=''; dots(); inp.focus(); info.className='sub minus'; info.textContent='Tidak bisa masuk. Cek koneksi internet.'; return;
+    if(/wrong-password|invalid-credential|invalid-login|user-not-found/.test(e.code||'')){hapusVault();return loginForm('Kata sandi telah berubah, sehingga PIN dihapus. Masuklah dengan kata sandi baru, lalu atur PIN kembali.')}
+    inp.disabled=false; inp.value=''; dots(); inp.focus(); info.className='sub minus'; info.textContent='Tidak dapat masuk. Periksa koneksi internet.'; return;
   }
   if(v.gagal){v.gagal=0;tulisVault(v)}
 }
 function start(){
-  if(!window.firebase) return pesan('Firebase gagal dimuat. Cek koneksi internet lalu muat ulang.');
+  if(!window.firebase) return pesan('Firebase gagal dimuat. Periksa koneksi internet, kemudian muat ulang.');
   if(!firebaseConfig.databaseURL||/GANTI/.test(JSON.stringify(firebaseConfig)))
-    return pesan('Isi dulu config Firebase di bagian atas script file index.html.');
+    return pesan('Isikan terlebih dahulu konfigurasi Firebase pada bagian atas skrip berkas index.html.');
   firebase.initializeApp(firebaseConfig);
   firebase.database().ref('.info/connected').on('value',s=>{online=!!s.val();status()});
   firebase.auth().onAuthStateChanged(user=>{
@@ -1216,14 +1223,14 @@ function start(){
     ref=null; server={}; db=null; $('#pilih').close(); $('#dlg').close(); $('#main').innerHTML=''; status();
     if(!user) return loginForm();
     skeleton();
-    lambat=setTimeout(()=>$('#gate').insertAdjacentHTML('afterbegin','<p class="box mut">Koneksi lambat, masih mencoba memuat…</p>'),10000);
+    lambat=setTimeout(()=>$('#gate').insertAdjacentHTML('afterbegin','<p class="box mut">Koneksi lambat; masih mencoba memuat…</p>'),10000);
     ref=firebase.database().ref('catatanUsaha/'+user.uid);
     ref.on('value',s=>{
       clearTimeout(lambat);
       server=s.val()||{};
       show(true);
       if(!$('#dlg').open) refresh();
-    },e=>{clearTimeout(lambat);pesan('Tidak bisa membaca data: '+e.message+'. Cek rules database.')});
+    },e=>{clearTimeout(lambat);pesan('Tidak dapat membaca data: '+e.message+'. Periksa aturan (rules) basis data.')});
   });
 }
 /* warna status bar (jam, baterai) disamakan dengan halaman: terang saat mode terang, gelap saat mode gelap */
@@ -1239,8 +1246,8 @@ function lanjut(el){
 }
 function bantuan(){
   const d=$('#dlg');
-  const baris=[['S K P B A V T D','Pindah halaman'],['N','Tambah baru di halaman ini'],['J','Penjualan barang'],['M','Belanja / tambah stok'],['F  /  Ctrl+K','Cari'],['E','Edit cepat (halaman Stok)'],['Enter','Kolom berikutnya; di kolom terakhir = simpan'],['Ctrl+Enter','Simpan form langsung'],['↑ ↓  Enter','Memilih di daftar pilihan'],['Esc','Tutup atau batal'],['0-9 + − × ÷','Kalkulator (Enter hitung, Esc hapus)'],['?','Bantuan ini']];
-  d.innerHTML=`<h2>Pintasan keyboard</h2><div class="list">${baris.map(([k,t])=>`<div class="row"><div>${t}</div><span class="kb">${k}</span></div>`).join('')}</div><div class="foot"><button type="button" data-x>Tutup</button></div>`;
+  const baris=[['S K P B A V T D','Pindah halaman'],['N','Tambah data baru pada halaman ini'],['J','Penjualan barang'],['M','Belanja barang'],['F  /  Ctrl+K','Cari'],['E','Ubah cepat (halaman Stok)'],['Enter','Pindah ke kolom berikutnya; pada kolom terakhir, simpan'],['Ctrl+Enter','Simpan formulir langsung'],['↑ ↓  Enter','Memilih pada daftar pilihan'],['Esc','Tutup atau batal'],['0-9 + − × ÷','Kalkulator (Enter hitung, Esc hapus)'],['?','Bantuan ini']];
+  d.innerHTML=`<h2>Pintasan papan ketik</h2><div class="list">${baris.map(([k,t])=>`<div class="row"><div>${t}</div><span class="kb">${k}</span></div>`).join('')}</div><div class="foot"><button type="button" data-x>Tutup</button></div>`;
   d.querySelector('[data-x]').onclick=()=>d.close();
   d.showModal();
 }
@@ -1292,8 +1299,8 @@ document.addEventListener('change',e=>{
   delete el.dataset.dirty; tahan=true;
   const [id,f]=k.split(':'), now=server.barang?.[id], teks=el.value.replace(/\D/g,'');
   const asli=()=>{el.value=ribuan(f==='modal'&&!now?.modal?'':(now?.[f]??''))};
-  if(!now){toast('Barang sudah dihapus di perangkat lain.')}
-  else if((teks===''&&f!=='modal')||(f==='harga'&&+teks<1)){toast('Isi angka yang valid.');asli()}
+  if(!now){toast('Barang telah dihapus pada perangkat lain.')}
+  else if((teks===''&&f!=='modal')||(f==='harga'&&+teks<1)){toast('Isikan angka yang valid.');asli()}
   else{
     const v=+teks||0;
     if((now[f]||0)!==v) send(ref.update({[`barang/${id}/${f}`]:v})); else asli();
