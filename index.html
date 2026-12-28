@@ -162,8 +162,8 @@ nav kbd{margin-left:auto;font:11px/1 system-ui,sans-serif;color:var(--mut);borde
 .kb{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);text-align:right;white-space:nowrap}
 .pick .beli{display:flex;gap:6px;flex:none}
 .pick .beli input{text-align:right}
-.pick .beli input:first-child{width:74px}
-.pick .beli input:last-child{width:100px}
+.pick .beli input:first-child{width:96px;padding-left:6px;padding-right:6px}
+.pick .beli input:last-child{width:92px}
 
 /* ===== polesan tampilan ===== */
 :root{--warn:#8a5a00;--warnbg:#fbefd6;--badbg:#fbe7e3;--sh:0 1px 2px rgba(20,35,28,.05),0 6px 18px rgba(20,35,28,.05);--tint:rgba(31,111,85,.1)}
@@ -328,7 +328,6 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
 .daun{display:none}
 .p.bad2{background:var(--bad);border-color:var(--bad)}
 .lcard h1,.lcard .sub{text-align:center}
-.lcard .kembali{display:block}
 .mlogo{overflow:visible}
 @media (min-width:900px){
  .daun{display:block;position:absolute;left:var(--x);bottom:-30px;width:var(--z);height:var(--z);background:rgba(255,255,255,.55);border-radius:0 100% 0 100%;animation:naikDaun var(--t) linear infinite;animation-delay:var(--d)}
@@ -343,6 +342,11 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
 .tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tb[aria-checked=true]{background:var(--tint);color:var(--acc);border-color:var(--acc)}
 .tb.p{padding:0 14px}
+.list.pick{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.sel.ikon{flex:none!important;min-width:0!important;width:44px;padding:0;justify-content:center;position:relative}
+.sel.ikon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sel.ikon.aktif::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card)}
+.lcard .kembali{display:block;margin:22px auto 0;text-align:center}
 </style>
 </head>
 <body>
@@ -386,7 +390,7 @@ const firebaseConfig = {
 const DEFAULT_JENIS=['Orang lain','Pribadi'];
 const DEFAULT_KATEGORI=['Listrik & air','Gaji','Sewa','Transport','Lain-lain'];
 let bWaktu='bulan', fKat='', sMode='hari', sPilih=null, seret=null, editCepat=false;
-let db, tab='stok', q='', fJenis='', fAkun='', fStatus='aktif', fWaktu='';
+let db, tab='stok', q='', fJenis='', fAkun='', fStatus='aktif', fWaktu='hari', fTipe='jual', tabLama='';
 let ref=null, server={}, base={}, pending=0, online=true;
 
 const jkey=j=>encodeURIComponent(j).replace(/\./g,'%2E');
@@ -463,14 +467,18 @@ function dalamWaktu(s,fWaktu){
   }
   return true;
 }
+const TIPE=[['jual','Penjualan'],['','Semua'],['masuk','Pemasukan'],['keluar','Pengeluaran'],['pindah','Perpindahan uang']];
+const cocokTipe=(t,f)=>!f||(f==='pindah'?!!t.grup:f==='jual'?(!t.grup&&t.arah==='masuk'&&!!t.items&&!t.belanja):!t.grup&&t.arah===f);
 const AKUN={cash:'Tunai',digital:'Digital'};
 
 /* ---------- pilihan custom ---------- */
 const CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const CENTANG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 /* name: dipakai di dalam form; filter: dipakai untuk saringan daftar */
-function pilihan(options,value,{label,name,filter}){
+const FUNNEL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg>';
+function pilihan(options,value,{label,name,filter,ikon,aktif}){
   const [v,t]=options.find(o=>o[0]===value)||options[0];
+  if(ikon) return `<button type="button" class="sel ikon${aktif?' aktif':''}" aria-haspopup="dialog" aria-label="${esc(label)}: ${esc(t)}" title="${esc(label)}: ${esc(t)}" data-sel="${esc(JSON.stringify(options))}" data-judul="${esc(label)}" data-f="${filter}">${FUNNEL}</button>`;
   return `<button type="button" class="sel" aria-haspopup="dialog" data-sel="${esc(JSON.stringify(options))}" data-judul="${esc(label)}"${filter?` data-f="${filter}"`:''}><span>${esc(t)}</span>${CHEVRON}</button>${name?`<input type="hidden" name="${name}" value="${esc(v)}">`:''}`;
 }
 let anchor=null;
@@ -479,12 +487,12 @@ function posisi(){
   const d=$('#pilih');
   if(!d.open||!anchor?.isConnected) return;
   const r=anchor.getBoundingClientRect(), lama=d.scrollTop;
-  d.style.width=r.width+'px'; d.style.maxHeight='none';
+  const lebar=Math.max(r.width,200); d.style.width=lebar+'px'; d.style.maxHeight='none';
   const tinggi=d.offsetHeight, bawah=innerHeight-r.bottom-12, atas=r.top-12;
   const keAtas=bawah<Math.min(tinggi,150)&&atas>bawah;
   const h=Math.min(tinggi,keAtas?atas:bawah);
   d.style.maxHeight=h+'px';
-  d.style.left=r.left+'px';
+  d.style.left=Math.max(8,Math.min(r.left,innerWidth-lebar-8))+'px';
   d.style.top=(keAtas?r.top-h-4:r.bottom+4)+'px';
   d.scrollTop=lama;
 }
@@ -492,7 +500,7 @@ addEventListener('resize',posisi);
 addEventListener('scroll',e=>{if(e.target.id!=='pilih') posisi()},true);
 function bukaPilihan(el){
   const d=$('#pilih'), f=el.dataset.f, input=f?null:el.nextElementSibling;
-  const options=JSON.parse(el.dataset.sel), cur=f?{fAkun,fJenis,fStatus,fKat}[f]:input.value;
+  const options=JSON.parse(el.dataset.sel), cur=f?{fAkun,fJenis,fStatus,fKat,fTipe}[f]:input.value;
   d.setAttribute('aria-label',el.dataset.judul);
   d.innerHTML=`<div>${options.map(([v,t],i)=>`<button type="button" data-i="${i}"${v===cur?' class="on" aria-current="true"':''}><span>${esc(t)}</span>${v===cur?CENTANG:''}</button>`).join('')}</div>`;
   d.onclick=e=>{
@@ -506,6 +514,7 @@ function bukaPilihan(el){
     if(f==='fJenis') fJenis=v;
     if(f==='fStatus') fStatus=v;
     if(f==='fKat') fKat=v;
+    if(f==='fTipe') fTipe=v;
     render();
     if(kbd) setTimeout(()=>document.querySelector(`[data-f="${f}"]`)?.focus(),0);
   };
@@ -645,7 +654,7 @@ function formBelanja(pref){
   if(!db.barang.length) return alert('Belum ada barang. Tambahkan terlebih dahulu pada halaman Stok.');
   const d=$('#dlg'), items=urutBarang(db.barang);
   d.innerHTML=`<form novalidate><h2>Belanja</h2><input id="cariBeli" placeholder="Cari barang" autocomplete="off">
-    <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">stok ${b.display+b.gudang}${b.modal?` · modal ${rp(b.modal)}`:''}</div></div><div class="beli"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Jumlah" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"><input type="text" inputmode="numeric" autocomplete="off" data-rp placeholder="Harga beli" aria-label="Harga beli ${esc(b.nama)}" data-p="${b.id}" value="${ribuan(b.modal||'')}"></div></div>`).join('')}</div>
+    <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">stok ${b.display+b.gudang}</div></div><div class="beli"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Jumlah" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"><input type="text" inputmode="numeric" autocomplete="off" data-rp placeholder="Harga beli" aria-label="Harga beli ${esc(b.nama)}" data-p="${b.id}" value="${ribuan(b.modal||'')}"></div></div>`).join('')}</div>
     <label>Masuk ke${pilihan([['gudang','Gudang'],['display','Display']],'gudang',{label:'Masuk ke',name:'ke'})}</label>
     <label>Dibayar dengan${pilihan([...akunOpt,['','Tidak dicatat di kas']],'cash',{label:'Dibayar dengan',name:'akun'})}</label>
     <div class="total"><span>Total belanja</span><span id="totalBeli">Rp0</span></div>
@@ -894,8 +903,8 @@ const VIEW={
     return [`<div class="act">${btn('jual','Jual','','p')}${btn('kas','Transaksi','','')}<button type="button" class="tb" data-a="belanja" title="Belanja" aria-label="Belanja">${svg(IKON.keranjang)}<span class="lb">Belanja</span></button></div>`,
     `<div class="sum">${card('Saldo tunai',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
     <div class="bar duo">${pilihan([['','Semua'],...akunOpt],fAkun,{label:'Pencatatan',filter:'fAkun'})}${btn('transfer','Pemindahan saldo','','')}</div>
-    <div class="bar">${cari('Cari keterangan')}</div><div class="chips" aria-label="Saring riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
-    ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&dalamWaktu(t.tanggal,fWaktu)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${ico('hapusK','Hapus',t.id,IKON.hapus,'bad')}</div>`),fWaktu?'Tidak ada transaksi di periode ini':'Belum ada transaksi')];
+    <div class="bar tools">${cari('Cari keterangan')}${pilihan(TIPE,fTipe,{label:'Jenis riwayat',filter:'fTipe',ikon:true,aktif:fTipe!=='jual'})}</div><div class="chips" aria-label="Saring riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
+    ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&cocokTipe(t,fTipe)&&dalamWaktu(t.tanggal,fWaktu)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${ico('hapusK','Hapus',t.id,IKON.hapus,'bad')}</div>`),(fWaktu||fTipe)?'Tidak ada transaksi untuk '+(TIPE.find(x=>x[0]===fTipe)[1].toLowerCase())+(fWaktu?' pada periode ini':''):'Belum ada transaksi')];
   },
   piutang(){
     const dalam=db.piutang.filter(p=>!fJenis||p.jenis===fJenis);
@@ -960,6 +969,7 @@ const VIEW={
 
 let renderList=()=>'';
 function render(){
+  if(tab!==tabLama){ if(tab==='kas'){fWaktu='hari';fTipe='jual'} tabLama=tab }
   $('#nav').innerHTML='<div class="brand">'+logoSvg({inv:true})+'<span><b>Bintang Pakan</b><small>Catatan usaha</small></span></div>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${svg(NAV[k])}<span>${t}</span><kbd>${TABKEY[k]}</kbd></button>`).join('');
   const [action,top,rows]=VIEW[tab]();
   renderList=rows;
@@ -1167,12 +1177,12 @@ function loginForm(err){
 }
 function lupaView(){
   const v=ambilVault();
-  $('.lcard').innerHTML=`<button type="button" class="link kembali" data-kembali>← Kembali</button><h1>Lupa kata sandi?</h1>
+  $('.lcard').innerHTML=`<h1>Lupa kata sandi?</h1>
     ${v?`<p class="sub">Masukkan 6 angka PIN untuk masuk sebagai <b>${esc(v.email)}</b>.</p>
       <div class="pinbox" id="pinbox"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN 6 angka"><div class="dots" aria-hidden="true">${'<i></i>'.repeat(6)}</div></div><p class="sub" id="pinInfo" role="status"></p>`
     :`<p class="sub">PIN belum diatur pada perangkat ini. Atur PIN melalui menu Data setelah masuk.</p>`}
     <div class="pisah"><span>atau atur ulang melalui email</span></div>
-    <form id="fReset"><label>Email<input name="email" type="email" value="${esc(v?.email||'')}" required></label><button class="besar">Kirim tautan atur ulang kata sandi</button><p class="sub" id="rmsg" role="status"></p></form>`;
+    <form id="fReset"><label>Email<input name="email" type="email" value="${esc(v?.email||'')}" required></label><button class="besar">Kirim tautan atur ulang kata sandi</button><p class="sub" id="rmsg" role="status"></p></form><button type="button" class="link kembali" data-kembali>Kembali</button>`;
   $('[data-kembali]').onclick=()=>loginForm();
   const inp=$('#pinIn');
   if(inp){
