@@ -159,6 +159,10 @@ nav svg,.menu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor
 nav kbd{margin-left:auto;font:11px/1 system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:3px 5px}
 @media (max-width:720px){nav kbd{display:none}}
 .kb{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);text-align:right;white-space:nowrap}
+.pick .beli{display:flex;gap:6px;flex:none}
+.pick .beli input{text-align:right}
+.pick .beli input:first-child{width:74px}
+.pick .beli input:last-child{width:100px}
 </style>
 </head>
 <body>
@@ -456,7 +460,64 @@ function formJual(){
   };
   d.showModal();
 }
+/* ---------- belanja stok: stok bertambah, uangnya keluar dari kas ---------- */
+function formBelanja(pref){
+  if(!db.barang.length) return alert('Belum ada barang. Tambah dulu di halaman Stok.');
+  const d=$('#dlg'), items=urutBarang(db.barang);
+  d.innerHTML=`<form novalidate><h2>Belanja stok</h2><input id="cariBeli" placeholder="Cari barang" autocomplete="off">
+    <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">stok ${b.display+b.gudang}${b.modal?` · modal ${rp(b.modal)}`:''}</div></div><div class="beli"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Jml" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"><input type="text" inputmode="numeric" autocomplete="off" data-rp placeholder="Harga beli" aria-label="Harga beli ${esc(b.nama)}" data-p="${b.id}" value="${ribuan(b.modal||'')}"></div></div>`).join('')}</div>
+    <label>Masuk ke${pilihan([['gudang','Gudang'],['display','Display']],'gudang',{label:'Masuk ke',name:'ke'})}</label>
+    <label>Dibayar pakai${pilihan([...akunOpt,['','Tidak dicatat di kas']],'cash',{label:'Dibayar pakai',name:'akun'})}</label>
+    <div class="total"><span>Total belanja</span><span id="totalBeli">Rp0</span></div>
+    <div class="foot"><button type="button" data-x>Batal</button><button class="p">Simpan</button></div></form>`;
+  const baris=items.map(b=>({b,q:d.querySelector(`[data-q="${b.id}"]`),p:d.querySelector(`[data-p="${b.id}"]`)}));
+  const jml=r=>r.q.value===''?0:Number(r.q.value);
+  const harga=r=>Number(r.p.value.replace(/\./g,''))||r.b.modal||0;
+  const form=d.querySelector('form'), cari=d.querySelector('#cariBeli');
+  form.oninput=()=>{d.querySelector('#totalBeli').textContent=rp(total(baris.map(r=>Math.max(0,jml(r))*harga(r))))};
+  cari.oninput=()=>d.querySelectorAll('[data-n]').forEach(r=>r.hidden=!r.dataset.n.includes(cari.value.trim().toLowerCase()));
+  d.querySelector('[data-x]').onclick=()=>d.close();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const pilih=baris.filter(r=>r.q.value!==''&&jml(r)!==0);
+    if(!pilih.length) return alert('Isi jumlah barang yang dibeli.');
+    const fd=new FormData(form), ke=fd.get('ke'), akun=fd.get('akun');
+    const inc=firebase.database.ServerValue.increment, ubah={}, rinci={};
+    for(const r of pilih){
+      const now=server.barang?.[r.b.id], n=jml(r);
+      if(!now) return alert(r.b.nama+' sudah dihapus di perangkat lain.');
+      if(!Number.isInteger(n)||n<1) return alert('Jumlah '+r.b.nama+' tidak valid.');
+      const h=harga(r);
+      ubah[`barang/${r.b.id}/${ke}`]=inc(n);
+      if(h>0&&h!==(now.modal||0)) ubah[`barang/${r.b.id}/modal`]=h; /* modal ikut harga beli terbaru */
+      rinci[r.b.id]={nama:now.nama,harga:h,qty:n,display:ke==='display'?n:0,gudang:ke==='gudang'?n:0};
+    }
+    const list=Object.values(rinci), jumlah=total(list.map(x=>x.harga*x.qty));
+    if(akun){
+      if(jumlah<=0) return alert('Isi harga beli supaya tercatat di kas, atau pilih "Tidak dicatat di kas".');
+      ubah['kas/'+uid()]={akun,arah:'keluar',tanggal:today(),jumlah,belanja:true,items:rinci,
+        ket:'Belanja stok: '+list.map(x=>`${x.nama} ×${x.qty}`).join(', ')};
+    }
+    send(ref.update(ubah));
+    d.close();
+    toast('Stok bertambah: '+list.map(x=>`${x.nama} +${x.qty}`).join(', '));
+  };
+  d.showModal();
+  if(pref){const r=baris.find(x=>x.b.id===pref); if(r){cari.value=r.b.nama;cari.oninput();r.q.focus()}}
+}
 function hapusKas(t){
+  if(t.belanja){
+    const ada=Object.entries(t.items).filter(([id])=>server.barang?.[id]);
+    const kurang=ada.find(([id,x])=>server.barang[id].display<(x.display||0)||server.barang[id].gudang<(x.gudang||0));
+    if(kurang) return alert(`Stok ${kurang[1].nama} sudah berkurang (terjual atau diubah), jadi belanja ini tidak bisa dibatalkan otomatis. Sesuaikan stoknya lewat Edit dulu, lalu coba hapus lagi.`);
+    if(!confirm('Hapus belanja ini? Stok barangnya dikurangi lagi.')) return;
+    const inc=firebase.database.ServerValue.increment, ubah={['kas/'+t.id]:null};
+    for(const [id,x] of ada){
+      if(x.display) ubah[`barang/${id}/display`]=inc(-x.display);
+      if(x.gudang) ubah[`barang/${id}/gudang`]=inc(-x.gudang);
+    }
+    return send(ref.update(ubah));
+  }
   if(t.items){
     if(!confirm('Hapus penjualan ini? Stok barangnya dikembalikan.')) return;
     const inc=firebase.database.ServerValue.increment, ubah={['kas/'+t.id]:null};
@@ -630,6 +691,7 @@ const chips=(map,cur,attr)=>`<div class="chips">${Object.entries(map).map(([v,t]
 const card=(label,val)=>`<div><small>${label}</small><strong>${val}</strong></div>`;
 const btn=(a,t,id='',c='s')=>`<button class="${c}" data-a="${a}" data-id="${id}">${t}</button>`;
 const IKON={
+  tambah:'<path d="M12 5v14M5 12h14"/>',
   edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   hapus:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>'};
 const ico=(a,label,id,path,c='')=>`<button class="ico ${c}" data-a="${a}" data-id="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></button>`;
@@ -640,14 +702,14 @@ const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
 const VIEW={
   stok(){
     const kurang=db.barang.filter(b=>!b.modal).length;
-    return [`<div class="act"><button type="button" class="swt" role="switch" aria-checked="${editCepat}" data-a="editCepat"><i></i><span>Edit cepat</span></button>${btn('barang','Barang','','p')}</div>`,
+    return [`<div class="act"><button type="button" class="swt" role="switch" aria-checked="${editCepat}" data-a="editCepat"><i></i><span>Edit cepat</span></button>${btn('belanja','Belanja stok','','')}${btn('barang','Barang','','p')}</div>`,
     `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai jual stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}${card('Modal stok',rp(total(db.barang.map(b=>(b.modal||0)*(b.display+b.gudang)))))}${card('Potensi untung'+(kurang?' *':''),rp(total(db.barang.filter(b=>b.modal).map(b=>(b.harga-b.modal)*(b.display+b.gudang)))))}</div>
     <div class="bar">${cari('Cari barang')}</div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya, belum ikut dihitung.</small>`:''}${editCepat?'<small class="hint">Ketik langsung di kolom, otomatis tersimpan. Enter pindah ke kolom berikutnya.</small>':db.barang.length>1?'<small class="hint">Tahan barang lalu geser untuk mengubah urutan.</small>':''}`,
-    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` (modal ${rp(b.modal)})`:''} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
+    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` (modal ${rp(b.modal)})`:''} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('tambahS','Belanja / tambah stok',b.id,IKON.tambah)}${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
     function items(){return urutBarang(db.barang.filter(b=>match(b.nama)))}
   },
   kas(){
-    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','Transaksi','','')}</div>`,
+    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','Transaksi','','')}${btn('belanja','Belanja stok','','')}</div>`,
     `<div class="sum">${card('Saldo cash',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
     <div class="bar duo">${pilihan([['','Semua'],...akunOpt],fAkun,{label:'Pencatatan',filter:'fAkun'})}${btn('transfer','Pindah saldo','','')}</div>
     <div class="bar">${cari('Cari keterangan')}</div><div class="chips" aria-label="Filter riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
@@ -685,7 +747,7 @@ const VIEW={
     ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang cash',cash,'Saldo kas cash')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div>`];
   },
   statistik(){
-    const jual=db.kas.filter(t=>t.items);
+    const jual=db.kas.filter(t=>t.items&&!t.belanja);
     const data=ember(sMode,jual).map(e=>{
       const isi=jual.filter(t=>t.tanggal>=e.dari&&t.tanggal<=e.sampai);
       return {...e,n:total(isi.map(t=>t.jumlah)),trx:isi.length,unit:total(isi.flatMap(t=>Object.values(t.items).map(x=>x.qty)))};
@@ -729,7 +791,7 @@ const ACT={
   barang:()=>formBarang(), editB:id=>formBarang(find('barang',id)), 
   editCepat:()=>{editCepat=!editCepat;render()},
   hapusB:id=>{if(confirm('Hapus barang ini?')){db.barang=db.barang.filter(x=>x.id!==id);save()}},
-  jual:formJual, kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
+  jual:formJual, belanja:()=>formBelanja(), tambahS:id=>formBelanja(id), kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
   piutang:()=>formPiutang(), editP:id=>formPiutang(find('piutang',id)), bayar:id=>bayar(find('piutang',id)), riwayat:id=>riwayat(find('piutang',id)),
   hapusP:id=>{if(confirm('Hapus piutang ini? Catatan di Kas tetap ada (hapus manual di tab Kas kalau salah input).')){db.piutang=db.piutang.filter(x=>x.id!==id);save()}},
   aset:()=>formAset(), editA:id=>formAset(find('aset',id)),
@@ -876,7 +938,7 @@ function lanjut(el){
 }
 function bantuan(){
   const d=$('#dlg');
-  const baris=[['S K P B A V T D','Pindah halaman'],['N','Tambah baru di halaman ini'],['J','Penjualan barang'],['F  /  Ctrl+K','Cari'],['E','Edit cepat (halaman Stok)'],['Enter','Kolom berikutnya; di kolom terakhir = simpan'],['Ctrl+Enter','Simpan form langsung'],['↑ ↓  Enter','Memilih di daftar pilihan'],['Esc','Tutup atau batal'],['0-9 + − × ÷','Kalkulator (Enter hitung, Esc hapus)'],['?','Bantuan ini']];
+  const baris=[['S K P B A V T D','Pindah halaman'],['N','Tambah baru di halaman ini'],['J','Penjualan barang'],['M','Belanja / tambah stok'],['F  /  Ctrl+K','Cari'],['E','Edit cepat (halaman Stok)'],['Enter','Kolom berikutnya; di kolom terakhir = simpan'],['Ctrl+Enter','Simpan form langsung'],['↑ ↓  Enter','Memilih di daftar pilihan'],['Esc','Tutup atau batal'],['0-9 + − × ÷','Kalkulator (Enter hitung, Esc hapus)'],['?','Bantuan ini']];
   d.innerHTML=`<h2>Pintasan keyboard</h2><div class="list">${baris.map(([k,t])=>`<div class="row"><div>${t}</div><span class="kb">${k}</span></div>`).join('')}</div><div class="foot"><button type="button" data-x>Tutup</button></div>`;
   d.querySelector('[data-x]').onclick=()=>d.close();
   d.showModal();
@@ -907,6 +969,7 @@ document.addEventListener('keydown',e=>{
   if(t){e.preventDefault();$(`[data-tab=${t}]`)?.click()}
   else if(k==='n'){e.preventDefault();document.querySelector('main header button.p')?.click()}
   else if(k==='j'){e.preventDefault();ACT.jual()}
+  else if(k==='m'){e.preventDefault();ACT.belanja()}
   else if(k==='f'){e.preventDefault();$('#q')?.focus()}
   else if(k==='e'&&tab==='stok'){e.preventDefault();ACT.editCepat()}
   else if(e.key==='?'){e.preventDefault();bantuan()}
