@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Catatan Usaha</title>
+<title>Bintang Pakan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231f6f55'/%3E%3Cpath d='M256.0,102.0 L299.5,202.1 L408.2,212.6 L326.4,284.9 L350.0,391.4 L256.0,336.0 L162.0,391.4 L185.6,284.9 L103.8,212.6 L212.5,202.1Z' fill='%23fff' stroke='%23fff' stroke-width='30' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121312" media="(prefers-color-scheme: dark)">
 <style>
@@ -163,6 +164,137 @@ nav kbd{margin-left:auto;font:11px/1 system-ui,sans-serif;color:var(--mut);borde
 .pick .beli input{text-align:right}
 .pick .beli input:first-child{width:74px}
 .pick .beli input:last-child{width:100px}
+
+/* ===== polesan tampilan ===== */
+:root{--warn:#8a5a00;--warnbg:#fbefd6;--badbg:#fbe7e3;--sh:0 1px 2px rgba(20,35,28,.05),0 6px 18px rgba(20,35,28,.05);--tint:rgba(31,111,85,.1)}
+@media (prefers-color-scheme:dark){:root{--warn:#f0b866;--warnbg:#3a2d12;--badbg:#3b1f1a;--sh:0 1px 2px #0006,0 6px 18px #0004;--tint:rgba(92,194,160,.14)}}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{border-radius:10px;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s,filter .15s}
+button:not(:disabled):active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:focus,button.sel:focus-visible{border-color:var(--acc);box-shadow:0 0 0 3px var(--tint);outline:none}
+@media (hover:hover){button:not(.p):not(.sk):not(.swt):not(.link):hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}button.p:hover{filter:brightness(1.1)}nav button:hover{background:var(--tint)}.row:hover{background:color-mix(in srgb,var(--card) 93%,var(--acc))}}
+h1{font-size:24px;font-weight:700;letter-spacing:-.015em}
+header{margin-bottom:20px}
+.sum>div,.list,.chart,.menu{border-radius:14px;box-shadow:var(--sh)}
+.sum>div{padding:14px 16px}
+.sum small{font-size:12.5px}
+.sum strong{font-size:21px;font-weight:700;margin-top:2px}
+.list{overflow:hidden}
+.row{padding:14px 16px}
+.row b{font-weight:600}
+.bi{width:16px;height:16px;margin-right:6px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pils{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pil{display:inline-flex;gap:5px;font-size:12px;padding:2px 10px;border-radius:20px;background:var(--bg);color:var(--mut);font-weight:500}
+.pil b{color:var(--fg);font-weight:700}
+.pil.warn{background:var(--warnbg);color:var(--warn)}.pil.warn b{color:var(--warn)}
+.pil.bad{background:var(--badbg);color:var(--bad);font-weight:600}
+button.ok{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var(--line));font-weight:600}
+nav{box-shadow:var(--sh)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 20px}
+.brand svg{width:36px;height:36px;flex:none}
+.brand b{display:block;padding:0;line-height:1.2}
+.brand small{display:block;color:var(--mut);font-size:12px}
+nav button{padding:10px 12px;border-radius:10px}
+nav button.on{background:var(--tint);color:var(--acc)}
+.hero{background:linear-gradient(135deg,#21785c,#124634);color:#fff;border:0;border-radius:18px;padding:24px;box-shadow:0 10px 28px rgba(18,70,52,.28)}
+.hero small.mut{color:rgba(255,255,255,.78)}
+.hero strong{font-size:36px;font-weight:700;letter-spacing:-.02em}
+dialog{border-radius:18px;box-shadow:0 20px 60px #0005}
+dialog#dlg[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+dialog#pilih[open]{animation:fade .12s ease}
+dialog::backdrop{background:#0006;backdrop-filter:blur(2px)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes fade{from{opacity:0}}
+@keyframes naik{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+main.masuk>*{animation:naik .34s cubic-bezier(.2,.7,.2,1) both}
+main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation-delay:.08s}main.masuk>:nth-child(4){animation-delay:.12s}main.masuk>:nth-child(n+5){animation-delay:.16s}
+@media (max-width:720px){
+ .brand{display:none}
+ header{display:block}
+ header h1{margin-bottom:12px}
+ header>.act{display:flex;flex-wrap:nowrap;gap:8px}
+ header>.act>*{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding-left:8px;padding-right:8px}
+ header>button{width:100%}
+ .hero strong{font-size:30px}
+ nav button.on{background:none}
+ nav button.on svg{stroke-width:2.4}
+}
+/* login */
+.login{min-height:100vh;display:grid;grid-template-columns:1fr}
+.lbrand{display:none}
+.lform{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;min-height:100vh}
+.mlogo{width:84px;height:84px;margin-bottom:20px;filter:drop-shadow(0 8px 16px rgba(31,111,85,.25))}
+.lcard{width:100%;max-width:380px;animation:naik .6s .1s cubic-bezier(.2,.7,.2,1) both}
+.lcard h1{font-size:28px}
+.lcard .sub{padding-left:0;color:var(--mut);font-size:14px;margin:4px 0 18px}
+.lcard label{font-size:13px;margin-bottom:14px}
+.lcard input{padding:12px 14px;border-radius:12px}
+.pw{position:relative;display:block}
+.pw input{padding-right:48px}
+.mata{position:absolute;right:4px;top:50%;margin-top:-18px!important;width:36px;height:36px;padding:0!important;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.mata svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mata[aria-pressed=true]{color:var(--acc)}
+.lupa{text-align:right;margin:-4px 0 14px}
+.link{border:0;background:none;padding:2px 0;color:var(--acc);font-size:14px;font-weight:600;cursor:pointer}
+.link:hover{text-decoration:underline}
+.kembali{margin-bottom:10px}
+.besar{width:100%;padding:13px;font-size:16px;border-radius:12px}
+#err,#rmsg{margin-top:12px;font-size:14px;min-height:20px}
+.pisah{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:22px 0 16px}
+.pisah::before,.pisah::after{content:'';flex:1;height:1px;background:var(--line)}
+.pinbox{position:relative;margin:18px 0 8px}
+.pinbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:text}
+.dots{display:flex;gap:10px;justify-content:center}
+.dots i{width:46px;height:56px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;transition:border-color .15s,box-shadow .15s}
+.dots i.on::after{content:'';width:12px;height:12px;border-radius:50%;background:var(--fg);animation:pop .18s ease}
+.dots i.cur{border-color:var(--acc);box-shadow:0 0 0 3px var(--tint)}
+.pinbox.salah .dots{animation:goyang .4s}
+@keyframes goyang{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+/* logo animasi */
+.logo{display:block;width:100%;height:100%;overflow:visible}
+.logo .dl,.logo .dr,.logo .bt,.logo .tile{transform-box:fill-box}
+.logo .dl{transform-origin:100% 100%}.logo .dr{transform-origin:0 100%}.logo .bt{transform-origin:50% 100%}.logo .tile{transform-origin:center}
+.logo.anim .tile{animation:ubin .8s cubic-bezier(.34,1.56,.64,1) both}
+.logo.anim .bs{stroke-dasharray:1;animation:garis 1.15s .5s cubic-bezier(.6,.1,.3,1) both}
+.logo.anim .bf{animation:isi .6s 1.3s ease both}
+.logo.anim .bt{animation:batang .4s 1.5s ease-out both}
+.logo.anim .dl{animation:tumbuh .8s 1.6s cubic-bezier(.34,1.56,.64,1) both,ayunL 4.5s 2.8s ease-in-out infinite alternate}
+.logo.anim .dr{animation:tumbuh .8s 1.7s cubic-bezier(.34,1.56,.64,1) both,ayunR 4.5s 3s ease-in-out infinite alternate}
+@keyframes ubin{from{transform:scale(.35) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes garis{0%{stroke-dashoffset:1;opacity:0}2%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes isi{from{opacity:0}to{opacity:1}}
+@keyframes batang{from{transform:scaleY(0)}to{transform:none}}
+@keyframes tumbuh{from{transform:scale(0) rotate(-24deg)}to{transform:none}}
+@keyframes ayunL{to{transform:rotate(-4deg)}}
+@keyframes ayunR{to{transform:rotate(4deg)}}
+.mlogo.lw,.lw{animation:melayang 6s 2.6s ease-in-out infinite alternate}
+@keyframes melayang{to{transform:translateY(-8px)}}
+@media (min-width:900px){
+ .login{grid-template-columns:minmax(440px,1.15fr) minmax(420px,1fr)}
+ .mlogo{display:none}
+ .lform{padding:48px}
+ .lbrand{display:flex;position:relative;overflow:hidden;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px;color:#fff;background:linear-gradient(150deg,#21785c 0%,#124634 60%,#0b2f24 100%)}
+ .lbrand h2{font-size:40px;letter-spacing:-.02em;margin-top:44px;animation:naik .8s 1.4s cubic-bezier(.2,.7,.2,1) both}
+ .lbrand p{max-width:320px;margin-top:10px;color:rgba(255,255,255,.78);font-size:16px;animation:naik .8s 1.6s cubic-bezier(.2,.7,.2,1) both}
+ .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:hanyut 16s ease-in-out infinite alternate}
+ .b1{width:380px;height:380px;background:#3fb58e;top:-110px;left:-90px}
+ .b2{width:320px;height:320px;background:#9be8cb;bottom:-90px;right:-60px;opacity:.28;animation-duration:21s}
+ .b3{width:260px;height:260px;background:#06231a;bottom:12%;left:8%;animation-duration:25s}
+ @keyframes hanyut{to{transform:translate(60px,40px) scale(1.12)}}
+ .logo3d{position:relative;width:min(280px,30vw);aspect-ratio:1;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out}
+ .logo3d .lw{width:100%;height:100%;filter:drop-shadow(0 24px 36px rgba(0,0,0,.35))}
+ .logo3d::before{content:'';position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.34),transparent);animation:denyut 4.5s ease-in-out infinite alternate}
+ @keyframes denyut{from{opacity:.45;transform:scale(.9)}to{opacity:1;transform:scale(1.08)}}
+ .ring{position:absolute;inset:-16%;border:2px dashed rgba(255,255,255,.32);border-radius:50%;animation:putar 46s linear infinite,isi 1s 1.4s ease both}
+ @keyframes putar{to{transform:rotate(360deg)}}
+ .spk{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:kilau 3s var(--d) ease-in-out infinite;animation-delay:calc(2s + var(--d))}
+ @keyframes kilau{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+}
+@media (prefers-reduced-motion:reduce){
+ .login *,.login *::before,main.masuk>*,dialog{animation:none!important;transition:none!important}
+ .spk{opacity:.8}
+}
 </style>
 </head>
 <body>
@@ -680,7 +812,7 @@ const JUDUL={beban:'Beban Operasional',statistik:'Statistik Penjualan'};
 const NAV={
   stok:'<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   kas:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
-  piutang:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 8h5M19.5 5.500v5"/>',
+  piutang:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.5-1.500-4.200-4-5"/>',
   beban:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/>',
   aset:'<path d="M4 21V5l8-2 8 2v16M3 21h18M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-4h4v4"/>',
   valuasi:'<path d="M12 3v18M5 7h14M5 7l-3 7h6Zm14 0-3 7h6ZM8 21h8"/>',
@@ -691,10 +823,12 @@ const chips=(map,cur,attr)=>`<div class="chips">${Object.entries(map).map(([v,t]
 const card=(label,val)=>`<div><small>${label}</small><strong>${val}</strong></div>`;
 const btn=(a,t,id='',c='s')=>`<button class="${c}" data-a="${a}" data-id="${id}">${t}</button>`;
 const IKON={
-  tambah:'<path d="M12 5v14M5 12h14"/>',
+  keranjang:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>',
+  riwayat:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   hapus:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>'};
 const ico=(a,label,id,path,c='')=>`<button class="ico ${c}" data-a="${a}" data-id="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></button>`;
+const btnI=(a,t,path,c='')=>`<button class="${c}" data-a="${a}"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${t}</button>`;
 const match=s=>s.toLowerCase().includes(q.toLowerCase());
 const list=(rows,msg)=>`<div class="list">${rows.join('')||`<div class="empty">${msg}</div>`}</div>`;
 const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
@@ -702,32 +836,32 @@ const cari=ph=>`<input id="q" placeholder="${ph}" value="${esc(q)}">`;
 const VIEW={
   stok(){
     const kurang=db.barang.filter(b=>!b.modal).length;
-    return [`<div class="act"><button type="button" class="swt" role="switch" aria-checked="${editCepat}" data-a="editCepat"><i></i><span>Edit cepat</span></button>${btn('belanja','Belanja stok','','')}${btn('barang','Barang','','p')}</div>`,
+    return [`<div class="act"><button type="button" class="swt" role="switch" aria-checked="${editCepat}" data-a="editCepat"><i></i><span>Edit cepat</span></button>${btnI('belanja','Belanja stok',IKON.keranjang)}${btn('barang','Barang','','p')}</div>`,
     `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai jual stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}${card('Modal stok',rp(total(db.barang.map(b=>(b.modal||0)*(b.display+b.gudang)))))}${card('Potensi untung'+(kurang?' *':''),rp(total(db.barang.filter(b=>b.modal).map(b=>(b.harga-b.modal)*(b.display+b.gudang)))))}</div>
     <div class="bar">${cari('Cari barang')}</div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya, belum ikut dihitung.</small>`:''}${editCepat?'<small class="hint">Ketik langsung di kolom, otomatis tersimpan. Enter pindah ke kolom berikutnya.</small>':db.barang.length>1?'<small class="hint">Tahan barang lalu geser untuk mengubah urutan.</small>':''}`,
-    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` (modal ${rp(b.modal)})`:''} · Display <b>${b.display}</b> · Gudang <b>${b.gudang}</b>${b.display+b.gudang===0?' · <span class="minus">Habis</span>':''}</div></div><div class="act">${ico('tambahS','Belanja / tambah stok',b.id,IKON.tambah)}${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
+    ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` · modal ${rp(b.modal)}`:''}</div><div class="pils"><span class="pil${b.display<=1&&b.display+b.gudang>0?' warn':''}">Display <b>${b.display}</b></span><span class="pil">Gudang <b>${b.gudang}</b></span>${b.display+b.gudang===0?'<span class="pil bad">Habis</span>':''}</div></div><div class="act">${ico('tambahS','Belanja / tambah stok',b.id,IKON.keranjang)}${ico('editB','Edit',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
     function items(){return urutBarang(db.barang.filter(b=>match(b.nama)))}
   },
   kas(){
-    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','Transaksi','','')}${btn('belanja','Belanja stok','','')}</div>`,
+    return [`<div class="act">${btn('jual','Penjualan barang','','p')}${btn('kas','Transaksi','','')}${btnI('belanja','Belanja stok',IKON.keranjang)}</div>`,
     `<div class="sum">${card('Saldo cash',rp(saldo('cash')))}${card('Saldo digital',rp(saldo('digital')))}${card('Total',rp(saldo('cash')+saldo('digital')))}</div>
     <div class="bar duo">${pilihan([['','Semua'],...akunOpt],fAkun,{label:'Pencatatan',filter:'fAkun'})}${btn('transfer','Pindah saldo','','')}</div>
     <div class="bar">${cari('Cari keterangan')}</div><div class="chips" aria-label="Filter riwayat">${Object.entries(WAKTU).map(([v,t])=>`<button class="${v===fWaktu?'on':''}" data-w="${v}">${t}</button>`).join('')}</div>`,
-    ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&dalamWaktu(t.tanggal,fWaktu)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${btn('hapusK','Hapus',t.id,'s bad')}</div>`),fWaktu?'Tidak ada transaksi di periode ini':'Belum ada transaksi')];
+    ()=>list(db.kas.filter(t=>(!fAkun||t.akun===fAkun)&&dalamWaktu(t.tanggal,fWaktu)&&match(t.ket)).reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.ket)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}</div></div><span class="val ${t.arah==='masuk'?'plus':'minus'}">${t.arah==='masuk'?'+':'−'}${rp(t.jumlah)}</span>${ico('hapusK','Hapus',t.id,IKON.hapus,'bad')}</div>`),fWaktu?'Tidak ada transaksi di periode ini':'Belum ada transaksi')];
   },
   piutang(){
     const dalam=db.piutang.filter(p=>!fJenis||p.jenis===fJenis);
     const telat=p=>sisa(p)>0&&p.tempo&&p.tempo<today();
-    return [`<div class="act">${btn('jenis','+ Jenis','','')}${btn('piutang','Piutang','','p')}</div>`,
+    return [`<div class="act">${btn('jenis','Jenis','','')}${btn('piutang','Piutang','','p')}</div>`,
     `<div class="sum">${card('Belum dibayar'+(fJenis?' ('+esc(fJenis)+')':''),rp(total(dalam.map(sisa))))}${card('Lewat jatuh tempo',rp(total(dalam.filter(telat).map(sisa))))}</div>
     <div class="bar duo">${pilihan([['','Semua jenis'],...db.jenis.map(j=>[j,j])],fJenis,{label:'Jenis piutang',filter:'fJenis'})}${pilihan([['aktif','Belum lunas'],['lunas','Lunas'],['','Semua status']],fStatus,{label:'Status',filter:'fStatus'})}</div>
     <div class="bar">${cari('Cari nama')}${fJenis?btn('hapusJ','Hapus jenis','','bad'):''}</div>`,
-    ()=>list(dalam.filter(p=>match(p.nama)&&(!fStatus||(fStatus==='lunas')===(sisa(p)===0))).map(p=>`<div class="row"><div><b>${esc(p.nama)}</b><div class="mut">${esc(p.jenis)} · ${tgl(p.tanggal)}${p.tempo?` · <span class="${telat(p)?'minus':''}">tempo ${tgl(p.tempo)}</span>`:''}${p.ket?' · '+esc(p.ket):''}</div></div><div class="val">${sisa(p)?rp(sisa(p)):'<span class="plus">Lunas</span>'}<div class="mut">dari ${rp(p.jumlah)}</div></div><div class="act">${sisa(p)?btn('bayar','Bayar',p.id):''}${btn('riwayat','Riwayat',p.id)}${btn('editP','Edit',p.id)}${btn('hapusP','Hapus',p.id,'s bad')}</div></div>`),'Tidak ada piutang di sini')];
+    ()=>list(dalam.filter(p=>match(p.nama)&&(!fStatus||(fStatus==='lunas')===(sisa(p)===0))).map(p=>`<div class="row"><div><b>${esc(p.nama)}</b><div class="mut">${esc(p.jenis)} · ${tgl(p.tanggal)}${p.tempo?` · <span class="${telat(p)?'minus':''}">tempo ${tgl(p.tempo)}</span>`:''}${p.ket?' · '+esc(p.ket):''}</div></div><div class="val">${sisa(p)?rp(sisa(p)):'<span class="plus">Lunas</span>'}<div class="mut">dari ${rp(p.jumlah)}</div></div><div class="act">${sisa(p)?btn('bayar','Bayar',p.id,'s ok'):''}${ico('riwayat','Riwayat',p.id,IKON.riwayat)}${ico('editP','Edit',p.id,IKON.edit)}${ico('hapusP','Hapus',p.id,IKON.hapus,'bad')}</div></div>`),'Tidak ada piutang di sini')];
   },
   beban(){
     const semua=db.kas.filter(t=>t.beban), pilih=semua.filter(t=>!fKat||t.beban===fKat);
     const tampil=pilih.filter(t=>dalamWaktu(t.tanggal,bWaktu));
-    return [`<div class="act">${btn('kategori','+ Kategori','','')}${btn('beban','Beban','','p')}</div>`,
+    return [`<div class="act">${btn('kategori','Kategori','','')}${btn('beban','Beban','','p')}</div>`,
     `<div class="sum">${card('Beban bulan ini',rp(total(semua.filter(t=>dalamWaktu(t.tanggal,'bulan')).map(t=>t.jumlah))))}${card('Sesuai filter',rp(total(tampil.map(t=>t.jumlah))))}</div>
     <div class="bar">${pilihan([['','Semua kategori'],...db.kategori.map(k=>[k,k])],fKat,{label:'Kategori',filter:'fKat'})}${fKat?btn('hapusKat','Hapus kategori','','bad'):''}</div>${chips(PERIODE,bWaktu,'data-bw')}`,
     ()=>list(tampil.reverse().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(t=>`<div class="row"><div><b>${esc(t.beban)}</b><div class="mut">${tgl(t.tanggal)} · ${AKUN[t.akun]}${t.catatan?' · '+esc(t.catatan):''}</div></div><span class="val minus">${rp(t.jumlah)}</span>${ico('hapusK','Hapus',t.id,IKON.hapus,'bad')}</div>`),'Belum ada beban di periode ini')];
@@ -771,14 +905,14 @@ const VIEW={
     const item=(a,judul,ket,ikon,c='')=>`<button class="${c}" data-a="${a}">${svg(ikon)}<span><b>${judul}</b><small class="mut">${ket}</small></span></button>`;
     return ['',`<div class="menu" style="margin-bottom:12px"><div>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>')}<span><small class="mut">Login sebagai</small><b>${esc(firebase.auth().currentUser.email)}</b></span></div></div>
     <div class="menu" style="margin-bottom:12px">${item('export','Download backup','Simpan salinan semua data','<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>')}${item('import','Pulihkan dari backup','Ganti data dengan isi file backup','<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>')}</div>
-    <div class="menu" style="margin-bottom:12px">${item('bantuan','Pintasan keyboard','Daftar pintasan untuk bekerja lebih cepat','<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>')}</div>
+    <div class="menu" style="margin-bottom:12px">${item('pin','PIN masuk',pinAktif()?'Aktif di perangkat ini. Ketuk untuk ubah atau hapus.':'Belum diatur. Dipakai saat lupa password.','<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>')}${item('bantuan','Pintasan keyboard','Daftar pintasan untuk bekerja lebih cepat','<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>')}</div>
     <div class="menu">${item('logout','Keluar','Logout dari perangkat ini','<path d="M9 21H4V3h5M16 17l5-5-5-5M21 12H9"/>','bad')}</div><input type="file" id="file" accept=".json,application/json" hidden>`,()=>''];
   }
 };
 
 let renderList=()=>'';
 function render(){
-  $('#nav').innerHTML='<b>Catatan Usaha</b>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${svg(NAV[k])}<span>${t}</span><kbd>${TABKEY[k]}</kbd></button>`).join('');
+  $('#nav').innerHTML='<div class="brand">'+logoSvg({inv:true})+'<span><b>Bintang Pakan</b><small>Catatan usaha</small></span></div>'+Object.entries(TABS).map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${svg(NAV[k])}<span>${t}</span><kbd>${TABKEY[k]}</kbd></button>`).join('');
   const [action,top,rows]=VIEW[tab]();
   renderList=rows;
   const geserChart=$('.scroll')?.scrollLeft, fa=document.activeElement, fokus=fa?.dataset?.qe?{k:fa.dataset.qe,a:fa.selectionStart,b:fa.selectionEnd}:null;
@@ -786,6 +920,7 @@ function render(){
   const sc=$('.scroll'); if(sc) sc.scrollLeft=geserChart??sc.scrollWidth;
   if(fokus){const el=$(`[data-qe="${fokus.k}"]`); if(el){memulihkan=true;el.focus();try{el.setSelectionRange(fokus.a,fokus.b)}catch(_){}memulihkan=false}}
 }
+function animasi(){const m=$('#main');m.classList.remove('masuk');void m.offsetWidth;m.classList.add('masuk');setTimeout(()=>m.classList.remove('masuk'),700)}
 const find=(k,id)=>db[k].find(x=>x.id===id);
 const ACT={
   barang:()=>formBarang(), editB:id=>formBarang(find('barang',id)), 
@@ -797,12 +932,12 @@ const ACT={
   aset:()=>formAset(), editA:id=>formAset(find('aset',id)),
   hapusA:id=>{if(confirm('Hapus aset ini?')){db.aset=db.aset.filter(x=>x.id!==id);save()}},
   jenis:tambahJenis, hapusJ:hapusJenis, beban:formBeban, kategori:tambahKategori, hapusKat:hapusKategori, export:exportData, import:()=>$('#file').click(),
-  bantuan,
+  bantuan, pin:()=>aturPin(),
   logout:()=>{if(!pending||confirm('Ada data yang belum tersimpan. Tetap keluar?')) firebase.auth().signOut()},
 };
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]'), a=e.target.closest('[data-a]');
-  if(t){tab=t.dataset.tab;q='';render()}
+  if(t){tab=t.dataset.tab;q='';render();animasi()}
   else if(a) ACT[a.dataset.a](a.dataset.id);
   const sel=e.target.closest('[data-sel]');
   if(sel) bukaPilihan(sel);
@@ -887,21 +1022,146 @@ let lambat;
 function skeleton(){
   show(false); $('#gate').innerHTML=SKELETON;
 }
-function loginForm(){
+/* ---------- logo Bintang Pakan ---------- */
+const STAR="M256.0,102.0 L299.5,202.1 L408.2,212.6 L326.4,284.9 L350.0,391.4 L256.0,336.0 L162.0,391.4 L185.6,284.9 L103.8,212.6 L212.5,202.1Z";
+const logoSvg=(o={})=>{const bg=o.inv?'#1f6f55':'#fff', fg=o.inv?'#fff':'#1f6f55';
+  return `<svg class="logo${o.anim?' anim':''}" viewBox="0 0 512 512" role="img" aria-label="Bintang Pakan"><rect class="tile" x="16" y="16" width="480" height="480" rx="110" fill="${bg}"/><path class="bf" d="${STAR}" fill="${fg}" stroke="${fg}" stroke-width="30" stroke-linejoin="round"/><path class="bs" pathLength="1" d="${STAR}" fill="none" stroke="${fg}" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/><g fill="${bg}"><path class="dl" d="M256 306c-38 0-58-24-54-58 36-1 58 20 54 58z"/><path class="dr" d="M256 306c38 0 58-24 54-58-36-1-58 20-54 58z"/></g><path class="bt" d="M256 296V320" stroke="${bg}" stroke-width="9" stroke-linecap="round"/></svg>`};
+
+/* ---------- PIN masuk: password disimpan terenkripsi (AES-GCM, kunci dari PIN) hanya di perangkat ini ---------- */
+const PINKEY='catatanUsaha.pin.v1', PIN_ITER=600000, PIN_MAX=5;
+const ambilVault=()=>{try{return JSON.parse(localStorage.getItem(PINKEY))}catch(_){return null}};
+const tulisVault=v=>{try{localStorage.setItem(PINKEY,JSON.stringify(v))}catch(_){}};
+const hapusVault=()=>{try{localStorage.removeItem(PINKEY)}catch(_){}};
+const pinAktif=()=>!!ambilVault();
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))), ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function kunciPin(pin,salt,it){
+  const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function simpanVault(email,pw,pin){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await kunciPin(pin,salt,PIN_ITER),new TextEncoder().encode(pw));
+  tulisVault({email,salt:b64(salt),iv:b64(iv),ct:b64(ct),it:PIN_ITER,gagal:0});
+}
+async function bukaVault(v,pin){
+  const k=await kunciPin(pin,ub64(v.salt),v.it);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(v.iv)},k,ub64(v.ct)));
+}
+const pinLemah=p=>/^(\d)\1{5}$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p)||/^(\d\d)\1\1$/.test(p)||/^(\d\d\d)\1$/.test(p);
+function aturPin(){
+  if(!window.crypto?.subtle) return alert('PIN butuh koneksi aman (https). Buka aplikasi lewat alamat https.');
+  const d=$('#dlg'), aktif=pinAktif();
+  d.innerHTML=`<form novalidate><h2>${aktif?'Ubah PIN':'Atur PIN'}</h2>
+    <p class="mut" style="margin-bottom:12px">PIN 6 angka dipakai untuk masuk lewat "Lupa password?" dan hanya berlaku di perangkat ini.</p>
+    <label>Password akun saat ini<input name="pw" type="password" autocomplete="current-password"></label>
+    <label>PIN baru (6 angka)<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+    <label>Ulangi PIN<input name="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+    <p class="minus" id="pinErr" role="alert"></p>
+    <div class="foot">${aktif?'<button type="button" class="bad" data-hapus>Hapus PIN</button>':''}<button type="button" data-x>Batal</button><button class="p">Simpan</button></div></form>`;
+  d.querySelector('[data-x]').onclick=()=>d.close();
+  d.querySelector('[data-hapus]')?.addEventListener('click',()=>{if(confirm('Hapus PIN di perangkat ini?')){hapusVault();d.close();toast('PIN dihapus.');if(tab==='data')render()}});
+  d.querySelectorAll('[name=pin],[name=pin2]').forEach(i=>i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'').slice(0,6)}));
+  d.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const f=new FormData(e.target), pw=f.get('pw'), pin=f.get('pin'), err=m=>{$('#pinErr').textContent=m};
+    if(!pw) return err('Isi password akun saat ini.');
+    if(!/^\d{6}$/.test(pin)) return err('PIN harus 6 angka.');
+    if(pin!==f.get('pin2')) return err('Ulangi PIN tidak sama.');
+    if(pinLemah(pin)) return err('PIN terlalu mudah ditebak. Hindari 123456 atau angka kembar.');
+    const tb=e.target.querySelector('button.p'), u=firebase.auth().currentUser;
+    tb.disabled=true; tb.classList.add('sk'); err('');
+    try{ await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw)) }
+    catch(_){ tb.disabled=false; tb.classList.remove('sk'); return err('Password salah.') }
+    try{ await simpanVault(u.email,pw,pin) }
+    catch(_){ tb.disabled=false; tb.classList.remove('sk'); return err('Gagal menyimpan PIN di perangkat ini.') }
+    d.close(); toast('PIN aktif di perangkat ini.'); if(tab==='data') render();
+  };
+  d.showModal();
+}
+
+/* ---------- halaman login ---------- */
+const MATA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+function shellLogin(){
   show(false);
-  $('#gate').innerHTML=`<div class="box"><h1>Catatan Usaha</h1><form><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="pass" type="password" autocomplete="current-password" required></label><button class="p">Masuk</button><p class="minus" id="err" style="margin-top:10px"></p></form></div>`;
-  const em=$('#gate [name=email]'), pw=$('#gate [name=pass]');
-  em.focus();
+  if($('#gate .login')) return;
+  const spk=[['14%','18%','18px','0s'],['80%','12%','12px','.9s'],['88%','58%','20px','1.7s'],['6%','70%','13px','2.2s'],['70%','92%','15px','.4s']].map(([x,y,z,dl])=>`<i class="spk" style="--x:${x};--y:${y};--s:${z};--d:${dl}"></i>`).join('');
+  $('#gate').innerHTML=`<div class="login"><section class="lbrand" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+    <div class="logo3d"><i class="ring"></i>${spk}<div class="lw">${logoSvg({anim:true})}</div></div><h2>Bintang Pakan</h2><p>Stok, kas, dan piutang usaha dalam satu catatan.</p></section>
+    <section class="lform"><div class="mlogo lw">${logoSvg({anim:true})}</div><div class="lcard"></div></section></div>`;
+  const pg=$('.lbrand'), l3=$('.logo3d');
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+    pg.addEventListener('mousemove',e=>{const r=pg.getBoundingClientRect();l3.style.setProperty('--rx',(-((e.clientY-r.top)/r.height-.5)*16).toFixed(1)+'deg');l3.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*20).toFixed(1)+'deg')});
+    pg.addEventListener('mouseleave',()=>{l3.style.setProperty('--rx','0deg');l3.style.setProperty('--ry','0deg')});
+  }
+}
+function loginForm(err){
+  shellLogin();
+  const v=ambilVault();
+  $('.lcard').innerHTML=`<h1>Masuk</h1><p class="sub">Selamat datang kembali.</p><form id="fLogin">
+    <label>Email<input name="email" type="email" autocomplete="username" required value="${esc(v?.email||'')}"></label>
+    <label>Password<span class="pw"><input name="pass" type="password" autocomplete="current-password" required><button type="button" class="ico mata" aria-label="Tampilkan password" aria-pressed="false">${MATA}</button></span></label>
+    <div class="lupa"><button type="button" class="link" data-lupa>Lupa password?</button></div>
+    <button class="p besar">Masuk</button><p class="minus" id="err" role="alert">${esc(err||'')}</p></form>`;
+  const em=$('#fLogin [name=email]'), pw=$('#fLogin [name=pass]');
+  (em.value?pw:em).focus();
   em.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pw.focus()}});
-  $('#gate form').onsubmit=e=>{
+  $('#fLogin .mata').onclick=e=>{const b=e.currentTarget, t=pw.type==='password';pw.type=t?'text':'password';b.setAttribute('aria-pressed',t);b.setAttribute('aria-label',t?'Sembunyikan password':'Tampilkan password')};
+  $('#fLogin [data-lupa]').onclick=lupaView;
+  $('#fLogin').onsubmit=e=>{
     e.preventDefault();
     const {email,pass}=Object.fromEntries(new FormData(e.target));
     $('#err').textContent='';
-    const tombol=e.target.querySelector('button');
+    const tombol=e.target.querySelector('button.p');
     tombol.disabled=true; tombol.classList.add('sk');
     firebase.auth().signInWithEmailAndPassword(email,pass)
       .catch(()=>{tombol.disabled=false;tombol.classList.remove('sk');$('#err').textContent='Gagal masuk. Cek email, password, dan koneksi.'});
   };
+}
+function lupaView(){
+  const v=ambilVault();
+  $('.lcard').innerHTML=`<button type="button" class="link kembali" data-kembali>← Kembali</button><h1>Lupa password?</h1>
+    ${v?`<p class="sub">Masukkan 6 angka PIN untuk masuk sebagai <b>${esc(v.email)}</b>.</p>
+      <div class="pinbox" id="pinbox"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN 6 angka"><div class="dots" aria-hidden="true">${'<i></i>'.repeat(6)}</div></div><p class="sub" id="pinInfo" role="status"></p>`
+    :`<p class="sub">PIN belum diatur di perangkat ini. PIN diatur dari menu Data setelah masuk.</p>`}
+    <div class="pisah"><span>atau reset lewat email</span></div>
+    <form id="fReset"><label>Email<input name="email" type="email" value="${esc(v?.email||'')}" required></label><button class="besar">Kirim link reset password</button><p class="sub" id="rmsg" role="status"></p></form>`;
+  $('[data-kembali]').onclick=()=>loginForm();
+  const inp=$('#pinIn');
+  if(inp){
+    const dots=()=>{const n=inp.value.length;document.querySelectorAll('#pinbox .dots i').forEach((x,i)=>{x.className=i<n?'on':i===n&&document.activeElement===inp?'cur':''})};
+    inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,6);dots();if(inp.value.length===6)cobaPin(inp.value,dots)});
+    inp.addEventListener('focus',dots); inp.addEventListener('blur',dots);
+    inp.focus();
+  }
+  $('#fReset').onsubmit=async e=>{
+    e.preventDefault();
+    const em=new FormData(e.target).get('email').trim(), msg=$('#rmsg'), tb=e.target.querySelector('button');
+    tb.disabled=true; msg.className='sub'; msg.textContent='Mengirim…';
+    try{ await firebase.auth().sendPasswordResetEmail(em); msg.textContent='Jika email terdaftar, link reset sudah dikirim. Cek inbox dan folder spam.' }
+    catch(er){ msg.className='sub minus'; msg.textContent=/invalid-email/.test(er.code||'')?'Format email tidak valid.':/too-many/.test(er.code||'')?'Terlalu banyak percobaan. Coba lagi nanti.':'Gagal mengirim. Cek koneksi internet.' }
+    tb.disabled=false;
+  };
+}
+async function cobaPin(pin,dots){
+  const v=ambilVault(), box=$('#pinbox'), info=$('#pinInfo'), inp=$('#pinIn');
+  if(!v) return loginForm();
+  inp.disabled=true; info.className='sub'; info.textContent='Memeriksa PIN…';
+  let pw;
+  try{ pw=await bukaVault(v,pin) }
+  catch(_){
+    v.gagal=(v.gagal||0)+1;
+    if(v.gagal>=PIN_MAX){hapusVault();return loginForm(`PIN salah ${PIN_MAX} kali, jadi PIN dihapus. Masuk dengan password atau reset lewat email.`)}
+    tulisVault(v);
+    box.classList.remove('salah'); void box.offsetWidth; box.classList.add('salah');
+    inp.disabled=false; inp.value=''; dots(); inp.focus();
+    info.className='sub minus'; info.textContent=`PIN salah. Sisa percobaan: ${PIN_MAX-v.gagal}.`; return;
+  }
+  try{ await firebase.auth().signInWithEmailAndPassword(v.email,pw) }
+  catch(e){
+    if(/wrong-password|invalid-credential|invalid-login|user-not-found/.test(e.code||'')){hapusVault();return loginForm('Password sudah berubah, jadi PIN dihapus. Masuk dengan password baru lalu atur PIN lagi.')}
+    inp.disabled=false; inp.value=''; dots(); inp.focus(); info.className='sub minus'; info.textContent='Tidak bisa masuk. Cek koneksi internet.'; return;
+  }
+  if(v.gagal){v.gagal=0;tulisVault(v)}
 }
 function start(){
   if(!window.firebase) return pesan('Firebase gagal dimuat. Cek koneksi internet lalu muat ulang.');
