@@ -347,6 +347,13 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
 .sel.ikon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sel.ikon.aktif::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card)}
 .lcard .kembali{display:block;margin:22px auto 0;text-align:center}
+.sec{font-size:15px;font-weight:700;margin:26px 2px 10px}
+.hero .hl{margin-top:12px;font-size:14px;color:rgba(255,255,255,.88)}
+.row.perf{flex-wrap:nowrap;gap:10px}.row.perf>div:first-child{flex:1;min-width:0}
+.hasil{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;margin-left:auto}
+.hasil small{font-size:12.5px;font-weight:600}
+.plus{color:var(--acc)}
+.hero .plus{color:inherit}
 </style>
 </head>
 <body>
@@ -403,6 +410,7 @@ const toTree=d=>({
   piutang:byId(d.piutang,p=>({...p,bayar:byId(p.bayar||[])})),
   jenis:Object.fromEntries(d.jenis.map(j=>[jkey(j),j])),
   kategori:Object.fromEntries((d.kategori||DEFAULT_KATEGORI).map(j=>[jkey(j),j])),
+  performa:JSON.parse(JSON.stringify(d.performa||{})),
 });
 const fromTree=t=>({
   barang:toArr(t.barang),
@@ -411,6 +419,7 @@ const fromTree=t=>({
   piutang:toArr(t.piutang,p=>({...p,bayar:toArr(p.bayar)})),
   jenis:t.jenis?Object.values(t.jenis):[...DEFAULT_JENIS],
   kategori:t.kategori?Object.values(t.kategori):[...DEFAULT_KATEGORI],
+  performa:JSON.parse(JSON.stringify(t.performa||{})),
 });
 /* hanya field yang berubah yang dikirim */
 function diff(a,b,path,out){
@@ -438,7 +447,7 @@ function send(promise){
 }
 let tahan=false, tertunda=false, memulihkan=false;
 const mengetik=()=>document.activeElement?.dataset?.dirty==='1';
-function refresh(){if(seret?.aktif) return; if(tahan||mengetik()){tertunda=true;return} tertunda=false; base=server; db=fromTree(server); render(); if(anchor&&!anchor.isConnected) document.querySelector('#pilih').close();}
+function refresh(){if(seret?.aktif) return; if(tahan||mengetik()){tertunda=true;return} tertunda=false; base=server; db=fromTree(server); render(); catatTerakhir(); if(anchor&&!anchor.isConnected) document.querySelector('#pilih').close();}
 function save(){
   const changes=diff(base,toTree(db),'',{});
   if(Object.keys(changes).length) send(ref.update(changes));
@@ -451,6 +460,31 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const tgl=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'';
 const total=a=>a.reduce((x,y)=>x+y,0);
+/* ---------- performa keuntungan per tahun ----------
+   untung = nilai akhir tahun - modal awal tahun. Modal awal tahun berikutnya = nilai akhir tahun sebelumnya.
+   Nilai akhir tahun yang sudah lewat = valuasi terakhir yang tercatat pada tahun itu (disimpan otomatis tiap data berubah). */
+const PERF0={2025:{awal:176000,akhir:2940000}};
+const nilaiTotal=()=>total(db.barang.map(b=>b.harga*(b.display+b.gudang)))+saldo('cash')+saldo('digital')+total(db.piutang.map(sisa))+total(db.aset.map(a=>a.nilai));
+function catatTerakhir(){
+  if(!db||!ref||pending) return;
+  const y=today().slice(0,4), n=nilaiTotal(), cur=server.performa?.[y]?.terakhir;
+  if(cur&&cur.nilai===n) return;
+  send(ref.update({[`performa/${y}/terakhir`]:{nilai:n,tanggal:today()}}));
+}
+function dataPerforma(){
+  const P=db.performa||{}, th=+today().slice(0,4), now=nilaiTotal();
+  const get=y=>({...(PERF0[y]||{}),...(P[y]||{})});
+  const akhirDari=y=>{const g=get(y);return g.akhir>0?g.akhir:(y<th&&g.terakhir?g.terakhir.nilai:null)};
+  const out=[];
+  for(let y=2025;y<=th;y++){
+    const g=get(y), awal=g.awal>0?g.awal:(y>2025?akhirDari(y-1):null), akhir=y===th?now:akhirDari(y);
+    const ok=awal!=null&&akhir!=null;
+    out.push({y,awal,akhir,berjalan:y===th,untung:ok?akhir-awal:null,persen:ok&&awal>0?(akhir-awal)/awal*100:null});
+  }
+  return out.reverse();
+}
+const fmtUntung=n=>(n>0?'+':n<0?'−':'')+rp(Math.abs(n));
+const fmtPersen=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
 const saldo=akun=>total(db.kas.filter(t=>t.akun===akun).map(t=>t.arah==='masuk'?t.jumlah:-t.jumlah));
 const sisa=p=>Math.max(0,p.jumlah-total(p.bayar.map(b=>b.jumlah)));
 const WAKTU={hari:'Harian',minggu:'Mingguan',tahun:'Tahunan','':'Semua'};
@@ -756,6 +790,16 @@ function formPiutang(p){
     if(sumber) db.kas.push({id:uid(),pinjamId:id,akun:sumber,arah:'keluar',jumlah:v.jumlah,tanggal:v.tanggal,ket:'Piutang: '+v.nama});
   });
 }
+function formPerforma(y){
+  const th=+today().slice(0,4), p=dataPerforma().find(x=>x.y===y), fields=[{name:'awal',label:'Modal awal tahun (Rp)',type:'rp',min:1,value:p?.awal||''}];
+  if(y<th) fields.push({name:'akhir',label:'Nilai akhir tahun (Rp, kosongkan untuk otomatis)',type:'rp',optional:true,value:(db.performa?.[y]?.akhir)||''});
+  form('Performa '+y,fields,v=>{
+    db.performa=db.performa||{};
+    const o=db.performa[y]=db.performa[y]||{};
+    o.awal=v.awal;
+    if(y<th){ if(v.akhir>0) o.akhir=v.akhir; else delete o.akhir }
+  });
+}
 function bayar(p){
   form('Terima bayaran: '+p.nama,[
     {name:'jumlah',label:`Jumlah (sisa ${rp(sisa(p))})`,type:'rp',min:1,value:sisa(p)},
@@ -938,11 +982,12 @@ const VIEW={
   },
   valuasi(){
     const stok=total(db.barang.map(b=>b.harga*(b.display+b.gudang))), cash=saldo('cash'), digital=saldo('digital'), piutang=total(db.piutang.map(sisa)), aset=total(db.aset.map(a=>a.nilai));
-    const semua=stok+cash+digital+piutang+aset, dasar=total([stok,cash,digital,piutang,aset].map(n=>Math.max(0,n)));
+    const semua=stok+cash+digital+piutang+aset, perf=dataPerforma(), pb=perf[0], dasar=total([stok,cash,digital,piutang,aset].map(n=>Math.max(0,n)));
     const baris=(nama,n,ket)=>`<div class="row"><div><b>${nama}</b><div class="mut">${ket}</div></div><span class="val${n<0?' minus':''}">${rp(n)}</span><div class="meter" style="flex-basis:100%;margin:0"><i style="width:${dasar?Math.max(0,n)/dasar*100:0}%"></i></div></div>`;
     const rinci=db.jenis.map(j=>[j,total(db.piutang.filter(p=>p.jenis===j).map(sisa))]).filter(x=>x[1]).map(([j,n])=>`<div class="row sub"><div class="mut">Piutang ${esc(j)}</div><span class="mut">${rp(n)}</span></div>`).join('');
-    return ['',`<div class="hero"><small class="mut">Total kekayaan usaha</small><strong>${rp(semua)}</strong></div>`,
-    ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang tunai',cash,'Saldo kas tunai')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div>`];
+    const perfBaris=perf.map(p=>`<div class="row perf"><div><b>${p.y}</b>${p.berjalan?' <span class="pil">Berjalan</span>':''}<div class="mut">${p.awal==null?'Modal awal belum diketahui. Ketuk ikon pensil untuk mengisi.':`Modal awal ${rp(p.awal)} → ${p.akhir==null?'nilai akhir belum tercatat':rp(p.akhir)}`}</div></div><div class="hasil">${p.untung==null?'<span class="mut">–</span>':`<span class="val ${p.untung<0?'minus':'plus'}">${fmtUntung(p.untung)}</span><small class="${p.untung<0?'minus':'plus'}">${p.persen==null?'':fmtPersen(p.persen)}</small>`}</div>${ico('performa','Atur modal awal '+p.y,p.y,IKON.edit)}</div>`).join('');
+    return ['',`<div class="hero"><small class="mut">Total kekayaan usaha</small><strong>${rp(semua)}</strong>${pb&&pb.untung!=null?`<div class="hl">Untung ${pb.y}: <b>${fmtUntung(pb.untung)}${pb.persen==null?'':' ('+fmtPersen(pb.persen)+')'}</b></div>`:''}</div>`,
+    ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang tunai',cash,'Saldo kas tunai')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div><h2 class="sec">Performa keuntungan</h2><div class="list">${perfBaris}</div>`];
   },
   statistik(){
     const jual=db.kas.filter(t=>t.items&&!t.belanja).concat(db.piutang.filter(p=>p.jual&&p.items));
@@ -991,7 +1036,7 @@ const ACT={
   barang:()=>formBarang(), editB:id=>formBarang(find('barang',id)), 
   editCepat:()=>{editCepat=!editCepat;render()},
   hapusB:id=>{if(confirm('Hapus barang ini?')){db.barang=db.barang.filter(x=>x.id!==id);save()}},
-  jual:formJual, belanja:()=>formBelanja(), tambahS:id=>formBelanja(id), kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
+  performa:y=>formPerforma(Number(y)), jual:formJual, belanja:()=>formBelanja(), tambahS:id=>formBelanja(id), kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
   piutang:()=>formPiutang(), editP:id=>formPiutang(find('piutang',id)), bayar:id=>bayar(find('piutang',id)), riwayat:id=>riwayat(find('piutang',id)),
   hapusP:id=>{const pj=find('piutang',id);
     if(pj?.jual&&pj.items){
