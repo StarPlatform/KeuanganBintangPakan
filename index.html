@@ -509,7 +509,7 @@ function bukaPilihan(el){
     if(!o) return;
     const [v,t]=options[o.dataset.i], kbd=e.detail===0; /* detail 0 = lewat keyboard */
     d.close();
-    if(!f){input.value=v; el.querySelector('span').textContent=t; kbd?lanjut(el):el.focus(); return}
+    if(!f){input.value=v; input.dispatchEvent(new Event('change',{bubbles:true})); el.querySelector('span').textContent=t; kbd?lanjut(el):el.focus(); return}
     if(f==='fAkun') fAkun=v;
     if(f==='fJenis') fJenis=v;
     if(f==='fStatus') fStatus=v;
@@ -611,12 +611,14 @@ function formJual(){
   const items=urutBarang(db.barang);
   d.innerHTML=`<form novalidate><h2>Penjualan barang</h2><input id="cariJual" placeholder="Cari barang" autocomplete="off">
     <div class="list pick">${items.map(b=>`<div class="row" data-n="${esc(b.nama.toLowerCase())}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)} · stok ${b.display+b.gudang}</div></div><input type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Jumlah ${esc(b.nama)}" data-q="${b.id}"${b.display+b.gudang?'':' disabled'}></div>`).join('')}</div>
-    <label>Dibayar dengan${pilihan(akunOpt,'cash',{label:'Dibayar dengan',name:'akun'})}</label>
+    <label>Dibayar dengan${pilihan([...akunOpt,['hutang','Hutang (masuk piutang)']],'cash',{label:'Dibayar dengan',name:'akun'})}</label>
+    <label id="lblPembeli" hidden>Nama pembeli<input name="pembeli" autocomplete="off" placeholder="Nama yang berutang"></label>
     <div class="total"><span>Total</span><span id="totalJual">Rp0</span></div>
     <div class="foot"><button type="button" data-x>Batal</button><button class="p">Jual</button></div></form>`;
   const qty=[...d.querySelectorAll('[data-q]')];
   const dipilih=()=>qty.filter(i=>i.value!==''&&Number(i.value)!==0||i.validity.badInput).map(i=>({b:items.find(b=>b.id===i.dataset.q),n:Number(i.value)}));
   d.querySelector('[data-x]').onclick=()=>d.close();
+  d.querySelector('[name=akun]').addEventListener('change',e=>{d.querySelector('#lblPembeli').hidden=e.target.value!=='hutang'});
   const cariEl=d.querySelector('#cariJual');
   cariEl.oninput=()=>d.querySelectorAll('[data-n]').forEach(r=>r.hidden=!r.dataset.n.includes(cariEl.value.trim().toLowerCase()));
   cariEl.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
@@ -640,11 +642,16 @@ function formJual(){
       if(isi) diisi.push(`${now.nama} +${isi}`);
       rinci[b.id]={nama:now.nama,harga:now.harga,modal:now.modal||0,qty:n,display,gudang};
     }
-    const list=Object.values(rinci);
-    ubah['kas/'+uid()]={akun:new FormData(e.target).get('akun'),arah:'masuk',tanggal:today(),
-      jumlah:total(list.map(x=>x.harga*x.qty)),ket:'Penjualan: '+list.map(x=>`${x.nama} ×${x.qty}`).join(', '),items:rinci};
+    const list=Object.values(rinci), fd=new FormData(e.target), akun=fd.get('akun');
+    const jumlah=total(list.map(x=>x.harga*x.qty)), ket='Penjualan: '+list.map(x=>`${x.nama} ×${x.qty}`).join(', ');
+    if(akun==='hutang'){
+      const pembeli=(fd.get('pembeli')||'').trim();
+      if(!pembeli){ const l=d.querySelector('[name=pembeli]'); l.focus(); return alert('Isikan nama pembeli untuk penjualan secara hutang.'); }
+      ubah['piutang/'+uid()]={nama:pembeli,jenis:db.jenis.includes('Orang lain')?'Orang lain':db.jenis[0],jumlah,tanggal:today(),ket,items:rinci,jual:true};
+    } else ubah['kas/'+uid()]={akun,arah:'masuk',tanggal:today(),jumlah,ket,items:rinci};
     send(ref.update(ubah));
     d.close();
+    if(akun==='hutang') toast('Dicatat sebagai piutang: '+fd.get('pembeli').trim());
     if(diisi.length) toast('Display diisi ulang dari gudang: '+diisi.join(', '));
   };
   d.showModal();
@@ -894,8 +901,8 @@ const VIEW={
   stok(){
     const kurang=db.barang.filter(b=>!b.modal).length;
     return [`<div class="act">${btn('barang','Barang','','p')}</div>`,
-    `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai jual stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}${card('Modal stok',rp(total(db.barang.map(b=>(b.modal||0)*(b.display+b.gudang)))))}${card('Potensi untung'+(kurang?' *':''),rp(total(db.barang.filter(b=>b.modal).map(b=>(b.harga-b.modal)*(b.display+b.gudang)))))}</div>
-    <div class="bar tools">${cari('Cari barang')}<button type="button" class="tb" role="switch" aria-checked="${editCepat}" data-a="editCepat" title="Ubah cepat" aria-label="Ubah cepat">${svg(IKON.edit)}<span class="lb">Ubah cepat</span></button><button type="button" class="tb" data-a="belanja" title="Belanja" aria-label="Belanja">${svg(IKON.keranjang)}<span class="lb">Belanja</span></button></div>${kurang&&db.barang.length?`<small class="hint">* ${kurang} barang belum diisi harga modalnya sehingga belum ikut dihitung.</small>`:''}${editCepat?'<small class="hint">Ketik langsung pada kolom; perubahan tersimpan otomatis. Tombol Enter berpindah ke kolom berikutnya.</small>':db.barang.length>1?'<small class="hint">Tekan dan tahan barang, lalu geser untuk mengubah urutan.</small>':''}`,
+    `<div class="sum">${card('Jenis barang',db.barang.length)}${card('Total unit',total(db.barang.map(b=>b.display+b.gudang)).toLocaleString('id-ID'))}${card('Nilai jual stok',rp(total(db.barang.map(b=>b.harga*(b.display+b.gudang)))))}${card('Modal stok',rp(total(db.barang.map(b=>(b.modal||0)*(b.display+b.gudang)))))}${card('Potensi untung',rp(total(db.barang.filter(b=>b.modal).map(b=>(b.harga-b.modal)*(b.display+b.gudang)))))}</div>
+    <div class="bar tools">${cari('Cari barang')}<button type="button" class="tb" role="switch" aria-checked="${editCepat}" data-a="editCepat" title="Ubah cepat" aria-label="Ubah cepat">${svg(IKON.edit)}<span class="lb">Ubah cepat</span></button><button type="button" class="tb" data-a="belanja" title="Belanja" aria-label="Belanja">${svg(IKON.keranjang)}<span class="lb">Belanja</span></button></div>`,
     ()=>list(items().map(b=>editCepat?`<div class="row qe"><div><b>${esc(b.nama)}</b></div><div class="qgrid">${[['harga','Harga jual'],['modal','Modal'],['display','Display'],['gudang','Gudang']].map(([f,l])=>`<label>${l}<input data-rp data-qe="${b.id}:${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${ribuan(f==='modal'&&!b.modal?'':(b[f]??''))}" aria-label="${l} ${esc(b.nama)}"></label>`).join('')}</div></div>`:`<div class="row" data-geser="${b.id}"><div><b>${esc(b.nama)}</b><div class="mut">${rp(b.harga)}${b.modal?` · modal ${rp(b.modal)}`:''}</div><div class="pils"><span class="pil${b.display<=1&&b.display+b.gudang>0?' warn':''}">Display <b>${b.display}</b></span><span class="pil">Gudang <b>${b.gudang}</b></span>${b.display+b.gudang===0?'<span class="pil bad">Habis</span>':''}</div></div><div class="act">${ico('tambahS','Belanja barang',b.id,IKON.keranjang)}${ico('editB','Ubah',b.id,IKON.edit)}${ico('hapusB','Hapus',b.id,IKON.hapus,'bad')}</div></div>`),'Belum ada barang').replace('class="list"',q||editCepat?'class="list"':'class="list geser"')];
     function items(){return urutBarang(db.barang.filter(b=>match(b.nama)))}
   },
@@ -938,7 +945,7 @@ const VIEW={
     ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang tunai',cash,'Saldo kas tunai')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div>`];
   },
   statistik(){
-    const jual=db.kas.filter(t=>t.items&&!t.belanja);
+    const jual=db.kas.filter(t=>t.items&&!t.belanja).concat(db.piutang.filter(p=>p.jual&&p.items));
     const data=ember(sMode,jual).map(e=>{
       const isi=jual.filter(t=>t.tanggal>=e.dari&&t.tanggal<=e.sampai);
       return {...e,n:total(isi.map(t=>t.jumlah)),trx:isi.length,unit:total(isi.flatMap(t=>Object.values(t.items).map(x=>x.qty)))};
@@ -986,7 +993,14 @@ const ACT={
   hapusB:id=>{if(confirm('Hapus barang ini?')){db.barang=db.barang.filter(x=>x.id!==id);save()}},
   jual:formJual, belanja:()=>formBelanja(), tambahS:id=>formBelanja(id), kas:formKas, transfer:formTransfer, hapusK:id=>hapusKas(find('kas',id)),
   piutang:()=>formPiutang(), editP:id=>formPiutang(find('piutang',id)), bayar:id=>bayar(find('piutang',id)), riwayat:id=>riwayat(find('piutang',id)),
-  hapusP:id=>{if(confirm('Hapus piutang ini? Catatan pada Kas tetap ada (hapus secara manual pada halaman Kas jika terjadi kesalahan pengisian).')){db.piutang=db.piutang.filter(x=>x.id!==id);save()}},
+  hapusP:id=>{const pj=find('piutang',id);
+    if(pj?.jual&&pj.items){
+      const balik=!pj.bayar.length, inc=firebase.database.ServerValue.increment, ubah={['piutang/'+id]:null};
+      if(!confirm(balik?'Hapus piutang penjualan ini? Stok barang akan dikembalikan.':'Hapus piutang penjualan ini? Stok tidak dikembalikan karena sudah ada pembayaran. Catatan pembayaran pada Kas tetap ada.')) return;
+      if(balik) for(const [bid,x] of Object.entries(pj.items)){ if(!server.barang?.[bid]) continue; if(x.display) ubah[`barang/${bid}/display`]=inc(x.display); if(x.gudang) ubah[`barang/${bid}/gudang`]=inc(x.gudang); }
+      return send(ref.update(ubah));
+    }
+    if(confirm('Hapus piutang ini? Catatan pada Kas tetap ada (hapus secara manual pada halaman Kas jika terjadi kesalahan pengisian).')){db.piutang=db.piutang.filter(x=>x.id!==id);save()}},
   aset:()=>formAset(), editA:id=>formAset(find('aset',id)),
   hapusA:id=>{if(confirm('Hapus aset ini?')){db.aset=db.aset.filter(x=>x.id!==id);save()}},
   jenis:tambahJenis, hapusJ:hapusJenis, beban:formBeban, kategori:tambahKategori, hapusKat:hapusKategori, export:exportData, import:()=>$('#file').click(),
