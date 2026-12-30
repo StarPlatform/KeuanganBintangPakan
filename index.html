@@ -385,6 +385,7 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
  .lt tr.grand td{border-color:#000!important}
  .catat,.cetak{color:#333!important}
 }
+@media (max-width:340px){header>.act{gap:6px}header>.act>*,header>button{padding-left:9px!important;padding-right:9px!important;font-size:14px}header h1{font-size:20px}}
 </style>
 </head>
 <body>
@@ -498,7 +499,9 @@ const total=a=>a.reduce((x,y)=>x+y,0);
    Nilai akhir tahun yang sudah lewat = valuasi terakhir yang tercatat pada tahun itu (disimpan otomatis tiap data berubah). */
 const kasManual=t=>!t.items&&!t.belanja&&!t.beban&&!t.grup&&!t.bayarId&&!t.pinjamId;
 const PERF0={2025:{awal:176000,akhir:2940000}};
-const komponen=()=>({stok:total(db.barang.map(b=>b.harga*(b.display+b.gudang))),tunai:saldo('cash'),digital:saldo('digital'),piutang:total(db.piutang.map(sisa)),aset:total(db.aset.map(a=>a.nilai))});
+const hargaStok=b=>b.modal>0?b.modal:b.harga;
+const nilaiStok=()=>total(db.barang.map(b=>hargaStok(b)*(b.display+b.gudang)));
+const komponen=()=>({stok:nilaiStok(),tunai:saldo('cash'),digital:saldo('digital'),piutang:total(db.piutang.map(sisa)),aset:total(db.aset.map(a=>a.nilai))});
 const nilaiTotal=()=>total(Object.values(komponen()));
 function catatTerakhir(){
   if(!db||!ref||pending) return;
@@ -869,6 +872,7 @@ function hitungLaporan(y,b){
 function laporanHtml(){
   const y=Number(lapT), b=lapB?Number(lapB):0, L=hitungLaporan(y,b), u=db.usaha||{};
   const kop=`<div class="kop"><h2>${esc(u.nama||'Bintang Pakan')}</h2>${u.alamat?`<div>${esc(u.alamat)}</div>`:''}<div class="jdl">Laporan Keuangan</div><div>${b?LAPBLN[b-1]+' ':''}${y}${L.kosong?'':` · ${tgl(L.dari)} s.d. ${tgl(L.sampai)}`}</div></div>`;
+  if(y<2026) return `<div class="lap">${kop}<div class="empty">Tidak ada data untuk tahun ${y}.</div></div>`;
   if(L.kosong) return `<div class="lap">${kop}<div class="empty">Periode ini belum dimulai.</div></div>`;
   const tr=(a,n,c='')=>`<tr class="${c}"><td>${a}</td><td class="n">${n}</td></tr>`;
   const tb=(judul,rows)=>`<section class="lsec"><h3>${judul}</h3><table class="lt"><tbody>${rows}</tbody></table></section>`;
@@ -884,7 +888,7 @@ function laporanHtml(){
     tr('Total kas masuk',rp(L.tMasuk),'tot')+
     tr('Belanja stok',neg(L.kBelanja))+tr('Beban operasional',neg(L.beban))+(L.kPinjam?tr('Pemberian pinjaman',neg(L.kPinjam)):'')+(L.pengLain?tr('Pengeluaran lain',neg(L.pengLain)):'')+(L.prive?tr('Ambil pribadi',neg(L.prive)):'')+(L.lainKeluar?tr('Pengeluaran lainnya',neg(L.lainKeluar)):'')+
     tr('Total kas keluar',neg(L.tKeluar),'tot')+tr('Saldo kas akhir',rp(L.akhirKas),'tot grand'));
-  const nm=[['Stok barang (harga jual)','stok'],['Kas tunai','tunai'],['Kas digital','digital'],['Piutang','piutang'],['Aset perusahaan','aset']];
+  const nm=[['Stok barang (harga beli)','stok'],['Kas tunai','tunai'],['Kas digital','digital'],['Piutang','piutang'],['Aset perusahaan','aset']];
   const sel=(r,k)=>r?rp(r[k]):'–', tot=r=>r?rp(total(Object.values(r))):'–';
   const posisi=`<section class="lsec"><h3>Posisi Keuangan</h3><table class="lt"><thead><tr><th></th><th class="n">1 Jan ${y}</th><th class="n">${L.live?'Hari ini':tgl(L.sampai)}</th></tr></thead><tbody>${nm.map(([a,k])=>`<tr><td>${a}</td><td class="n">${sel(L.awalR,k)}</td><td class="n">${sel(L.akhirR,k)}</td></tr>`).join('')}<tr class="tot"><td>Modal usaha (total aset, tanpa hutang)</td><td class="n">${L.awalR?tot(L.awalR):L.awalTotal!=null&&!b?rp(L.awalTotal):'–'}</td><td class="n">${tot(L.akhirR)}</td></tr></tbody></table></section>`;
   let modal='';
@@ -896,7 +900,7 @@ function laporanHtml(){
   }
   const cat=[];
   if(L.tanpaModal) cat.push(`${L.tanpaModal.toLocaleString('id-ID')} unit barang terjual belum memiliki harga modal, sehingga harga pokok dan laba belum lengkap.`);
-  cat.push('Nilai stok dihitung dengan harga jual.');
+  cat.push('Nilai stok dihitung dengan harga beli (harga jual untuk barang yang modalnya belum diisi).');
   if(b) cat.push('Posisi keuangan akhir hanya tersedia untuk periode yang berjalan.');
   return `<div class="lap">${kop}${labaRugi}${arus}${posisi}${modal}<div class="catat">${cat.map(c=>`<div>• ${c}</div>`).join('')}</div><div class="ttd"><div>${esc(u.pemilik?'Pemilik: '+u.pemilik:'Pemilik')}</div><div class="gr"></div></div><div class="cetak">Dicetak ${tgl(today())}</div></div>`;
 }
@@ -906,7 +910,7 @@ function formUsaha(){
     {name:'nama',label:'Nama usaha',value:u.nama||'Bintang Pakan'},
     {name:'alamat',label:'Alamat (opsional)',value:u.alamat||'',optional:true},
     {name:'pemilik',label:'Nama pemilik (opsional)',value:u.pemilik||'',optional:true},
-    {name:'mulai',label:'Laporan keuangan dimulai dari tahun',type:'number',min:2025,value:Number(u.mulai)||2027},
+    {name:'mulai',label:'Laporan keuangan dimulai dari tahun',type:'number',min:2025,value:Number(u.mulai)||2025},
   ],v=>{db.usaha={nama:v.nama,alamat:v.alamat,pemilik:v.pemilik,mulai:v.mulai}});
 }
 function cetakLaporan(){
@@ -1108,7 +1112,7 @@ const VIEW={
     ()=>list(urut.filter(a=>match(a.nama)).map(a=>`<div class="row"><div><b>${esc(a.nama)}</b><div class="mut">${tgl(a.tanggal)}${a.catatan?' · '+esc(a.catatan):''}</div></div><span class="val">${rp(a.nilai)}</span><div class="act">${ico('editA','Ubah',a.id,IKON.edit)}${ico('hapusA','Hapus',a.id,IKON.hapus,'bad')}</div></div>`),'Belum ada aset')];
   },
   laporan(){
-    const th=+today().slice(0,4), mulai=Number(db.usaha?.mulai)||2027;
+    const th=+today().slice(0,4), mulai=Number(db.usaha?.mulai)||2025;
     if(th<mulai) return ['','',()=>`<div class="lap"><div class="empty">Laporan keuangan dimulai pada 1 Januari ${mulai}.<br>Belum ada periode yang dapat ditampilkan.</div></div>`];
     if(lapT===null||Number(lapT)>th||Number(lapT)<mulai) lapT=String(th);
     const tahun=[]; for(let y=th;y>=mulai;y--) tahun.push([String(y),String(y)]);
@@ -1117,13 +1121,13 @@ const VIEW={
       ()=>laporanHtml()];
   },
   valuasi(){
-    const stok=total(db.barang.map(b=>b.harga*(b.display+b.gudang))), cash=saldo('cash'), digital=saldo('digital'), piutang=total(db.piutang.map(sisa)), aset=total(db.aset.map(a=>a.nilai));
+    const stok=nilaiStok(), cash=saldo('cash'), digital=saldo('digital'), piutang=total(db.piutang.map(sisa)), aset=total(db.aset.map(a=>a.nilai));
     const semua=stok+cash+digital+piutang+aset, perf=dataPerforma(), pb=perf[0], dasar=total([stok,cash,digital,piutang,aset].map(n=>Math.max(0,n)));
     const baris=(nama,n,ket)=>`<div class="row"><div><b>${nama}</b><div class="mut">${ket}</div></div><span class="val${n<0?' minus':''}">${rp(n)}</span><div class="meter" style="flex-basis:100%;margin:0"><i style="width:${dasar?Math.max(0,n)/dasar*100:0}%"></i></div></div>`;
     const rinci=db.jenis.map(j=>[j,total(db.piutang.filter(p=>p.jenis===j).map(sisa))]).filter(x=>x[1]).map(([j,n])=>`<div class="row sub"><div class="mut">Piutang ${esc(j)}</div><span class="mut">${rp(n)}</span></div>`).join('');
     const perfBaris=perf.map(p=>`<div class="row perf"><div><b>${p.y}</b>${p.berjalan?' <span class="pil">Berjalan</span>':''}<div class="mut">${p.awal==null?'Modal awal belum diketahui. Ketuk ikon pensil untuk mengisi.':`Modal awal ${rp(p.awal)} → ${p.akhir==null?'nilai akhir belum tercatat':rp(p.akhir)}`}${p.setoran?` · setoran modal ${rp(p.setoran)}`:''}${p.prive?` · ambil pribadi ${rp(p.prive)}`:''}</div></div><div class="hasil">${p.untung==null?'<span class="mut">–</span>':`<span class="val ${p.untung<0?'minus':'plus'}">${fmtUntung(p.untung)}</span><small class="${p.untung<0?'minus':'plus'}">${p.persen==null?'':fmtPersen(p.persen)}</small>`}</div>${ico('performa','Atur modal awal '+p.y,p.y,IKON.edit)}</div>`).join('');
     return [`<div class="act">${btn('laporan','Laporan','','p')}</div>`,`<div class="hero"><small class="mut">Total kekayaan usaha</small><strong>${rp(semua)}</strong>${pb&&pb.untung!=null?`<div class="hl">Untung ${pb.y}: <b>${fmtUntung(pb.untung)}${pb.persen==null?'':' ('+fmtPersen(pb.persen)+')'}</b></div>`:''}</div>`,
-    ()=>`<div class="list">${baris('Nilai stok',stok,'Harga × stok display & gudang')}${baris('Uang tunai',cash,'Saldo kas tunai')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div><h2 class="sec">Performa keuntungan</h2><div class="list">${perfBaris}</div>`];
+    ()=>`<div class="list">${baris('Nilai stok',stok,'Harga beli × stok display & gudang')}${baris('Uang tunai',cash,'Saldo kas tunai')}${baris('Uang digital',digital,'Saldo kas digital')}${baris('Aset perusahaan',aset,'Nilai aset tercatat')}${baris('Piutang',piutang,'Belum dibayar')}${rinci}</div><h2 class="sec">Performa keuntungan</h2><div class="list">${perfBaris}</div>`];
   },
   statistik(){
     const jual=db.kas.filter(t=>t.items&&!t.belanja).concat(db.piutang.filter(p=>p.jual&&p.items));
