@@ -407,7 +407,21 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
  .daun{display:block;bottom:auto;top:-30px;height:calc(var(--z)*.75);border-radius:50%;background:var(--c);opacity:0;animation:jatuh var(--t) linear infinite;animation-delay:var(--d)}
  @keyframes jatuh{0%{transform:translateY(0) rotate(0);opacity:0}8%{opacity:.75}92%{opacity:.6}100%{transform:translateY(112vh) rotate(540deg);opacity:0}}
 }
-@media (prefers-reduced-motion:reduce){.daun{display:none!important}}
+@media (min-width:900px){
+ .lbrand p{font-size:21px;font-weight:600;max-width:420px;text-wrap:balance;line-height:1.4;color:#1f5a35}
+ .lbrand::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle 300px at var(--mx,50%) var(--my,40%),rgba(253,148,16,.16),transparent 70%)}
+ .lbrand>.logo3d,.lbrand>p,.lbrand>.chips{position:relative;z-index:1}
+ .rays{position:absolute;inset:-48%;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(253,148,16,.20) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 12%,transparent 72%);mask:radial-gradient(closest-side,#000 12%,transparent 72%);animation:sinar 70s linear infinite,sinarMuncul 2.4s .6s ease-out both}
+ @keyframes sinar{to{transform:rotate(360deg)}}
+ @keyframes sinarMuncul{from{opacity:0;scale:.4}to{opacity:1;scale:1}}
+ .chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:26px;max-width:460px}
+ .chips span{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#fff;color:#095224;font-weight:600;font-size:14px;box-shadow:0 6px 16px rgba(9,82,36,.12);border:1px solid rgba(9,82,36,.08);opacity:0;animation:chipMasuk .7s calc(2.2s + var(--i)*.15s) cubic-bezier(.2,1.4,.3,1) forwards,chipApung 3.6s calc(3s + var(--i)*.4s) ease-in-out infinite alternate}
+ .chips i{width:9px;height:9px;border-radius:50%;background:#095224}
+ .chips span:nth-child(even) i{background:#fd9410}
+ @keyframes chipMasuk{from{opacity:0;transform:translateY(24px) scale(.6)}to{opacity:1;transform:none}}
+ @keyframes chipApung{from{translate:0 0}to{translate:0 -7px}}
+}
+@media (prefers-reduced-motion:reduce){.daun,.rays{display:none!important}.chips span{opacity:1;animation:none}}
 </style>
 </head>
 <body>
@@ -1339,7 +1353,41 @@ function animasiLogo(svg){
     }
   };
   letus(.075,600,690,12); letus(.58,620,480,16);
+  // gelombang kejut saat mendarat
+  const cincin=(t0,cx,cy,w,warna,skala)=>{
+    const e=document.createElementNS(NS,'ellipse');
+    e.setAttribute('cx',cx);e.setAttribute('cy',cy);e.setAttribute('rx',w);e.setAttribute('ry',w*.22);e.setAttribute('fill','none');e.setAttribute('stroke',warna);e.setAttribute('stroke-width',7);e.style.opacity=0;
+    svg.insertBefore(e,svg.firstChild);
+    e.animate([{offset:0,opacity:0,transform:T(0,0,0,.4)},{offset:t0,opacity:0,transform:T(0,0,0,.4)},{offset:t0+.004,opacity:.9,transform:T(0,0,0,.5)},{offset:t0+.1,opacity:0,transform:T(0,0,0,skala)},{offset:1,opacity:0,transform:T(0,0,0,skala)}],{duration:L,iterations:Infinity});
+  };
+  cincin(.055,600,688,60,ORANYE,7); cincin(.062,600,688,60,HIJAU,5); cincin(.30,620,862,90,ORANYE,8);
+  // getar halus pada saat mendarat
+  svg.animate([{offset:0,transform:'translate(0,0)'},{offset:.052,transform:'translate(0,0)'},{offset:.06,transform:'translate(0,9px)'},{offset:.07,transform:'translate(0,-5px)'},{offset:.082,transform:'translate(0,2px)'},{offset:.1,transform:'translate(0,0)'},
+    {offset:.30,transform:'translate(0,0)'},{offset:.306,transform:'translate(0,4px)'},{offset:.32,transform:'translate(0,-2px)'},{offset:.34,transform:'translate(0,0)'},{offset:1,transform:'translate(0,0)'}],{duration:L,iterations:Infinity});
+  // kilau berkelip
+  const kilau=[[845,300,1],[372,338,.7],[905,500,.8],[238,700,.9],[1040,700,.8],[560,300,.6],[160,880,.7],[1000,930,.9]];
+  kilau.forEach(([x,y,k],i)=>{
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d','M0 -30Q4 -5 30 0Q4 5 0 30Q-4 5 -30 0Q-4 -5 0 -30Z');p.setAttribute('fill',i%3?ORANYE:HIJAU);p.style.opacity=0;
+    p.setAttribute('transform',`translate(${x} ${y})`);
+    const g2=document.createElementNS(NS,'g');g2.setAttribute('transform',`translate(${x} ${y})`);p.removeAttribute('transform');
+    p.setAttribute('d','M0 -30Q4 -5 30 0Q4 5 0 30Q-4 5 -30 0Q-4 -5 0 -30Z');
+    g2.appendChild(p);svg.appendChild(g2);
+    const s0=.30+i*.055;
+    p.animate([{offset:0,opacity:0,transform:T(0,0,-90,0)},{offset:s0,opacity:0,transform:T(0,0,-90,0)},{offset:s0+.03,opacity:1,transform:T(0,0,0,k*1.1)},{offset:s0+.07,opacity:0,transform:T(0,0,90,0)},{offset:1,opacity:0,transform:T(0,0,90,0)}],{duration:L,iterations:Infinity,easing:'ease-in-out'});
+  });
+  // kilat cahaya menyapu logo
+  const id='k'+(++animasiLogo.n), ns='http://www.w3.org/2000/svg';
+  const defs=document.createElementNS(ns,'defs');
+  defs.innerHTML=`<clipPath id="${id}c">${Object.values(LOGO_P).map(d=>`<path d="${d}"/>`).join('')}</clipPath><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+  svg.insertBefore(defs,svg.firstChild);
+  const gk=document.createElementNS(ns,'g');gk.setAttribute('clip-path',`url(#${id}c)`);
+  const rk=document.createElementNS(ns,'rect');rk.setAttribute('x',0);rk.setAttribute('y',200);rk.setAttribute('width',150);rk.setAttribute('height',800);rk.setAttribute('fill',`url(#${id}g)`);rk.style.opacity=0;
+  gk.appendChild(rk);svg.appendChild(gk);
+  const sk=x=>`translate(${x}px,0) skewX(-18deg)`;
+  rk.animate([{offset:0,opacity:0,transform:sk(100)},{offset:.70,opacity:0,transform:sk(100)},{offset:.705,opacity:1,transform:sk(100)},{offset:.80,opacity:1,transform:sk(1150),easing:'ease-in-out'},{offset:.805,opacity:0,transform:sk(1150)},{offset:1,opacity:0,transform:sk(1150)}],{duration:L,iterations:Infinity});
 }
+animasiLogo.n=0;
 /* ---------- PIN masuk: password disimpan terenkripsi (AES-GCM, kunci dari PIN) hanya di perangkat ini ---------- */
 const PINKEY='catatanUsaha.pin.v1', PIN_ITER=600000, PIN_MAX=5;
 const ambilVault=()=>{try{return JSON.parse(localStorage.getItem(PINKEY))}catch(_){return null}};
@@ -1399,13 +1447,15 @@ function shellLogin(){
   if($('#gate .login')) return;
   const bir=['#fd9410','#095224'], butir=[6,13,21,29,37,45,53,61,69,77,85,93].map((x,i)=>`<i class="daun" style="--x:${x}%;--t:${8+i%4*2}s;--d:${-i*1.3}s;--z:${12+i%3*6}px;--c:${bir[i%2]}"></i>`).join('');
   $('#gate').innerHTML=`<div class="login"><section class="lbrand" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>${butir}
-    <div class="logo3d"><div class="lw">${logoFull()}</div></div><p>Stok, kas, dan piutang usaha dalam satu catatan.</p></section>
+    <div class="logo3d"><i class="rays"></i><div class="lw">${logoFull()}</div></div><p>Stok, kas, dan piutang usaha dalam satu catatan.</p>
+    <div class="chips"><span style="--i:0"><i></i>Stok</span><span style="--i:1"><i></i>Kas</span><span style="--i:2"><i></i>Piutang</span><span style="--i:3"><i></i>Laporan</span></div></section>
     <section class="lform"><div class="mlogo lw">${logoFull()}</div><div class="lcard"></div></section></div>`;
   document.querySelectorAll('#gate .logo').forEach(animasiLogo);
   const pg=$('.lbrand'), l3=$('.logo3d');
   if(matchMedia('(hover:hover) and (pointer:fine)').matches){
     pg.addEventListener('mousemove',e=>{const r=pg.getBoundingClientRect();l3.style.setProperty('--rx',(-((e.clientY-r.top)/r.height-.5)*16).toFixed(1)+'deg');l3.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*20).toFixed(1)+'deg')});
     pg.addEventListener('mouseleave',()=>{l3.style.setProperty('--rx','0deg');l3.style.setProperty('--ry','0deg')});
+    pg.addEventListener('mousemove',e=>{const r=pg.getBoundingClientRect();pg.style.setProperty('--mx',(e.clientX-r.left)+'px');pg.style.setProperty('--my',(e.clientY-r.top)+'px')});
   }
 }
 function loginForm(err){
