@@ -408,6 +408,218 @@ main.masuk>:nth-child(2){animation-delay:.04s}main.masuk>:nth-child(3){animation
  @keyframes jatuh{0%{transform:translateY(0) rotate(0);opacity:0}8%{opacity:.75}92%{opacity:.6}100%{transform:translateY(112vh) rotate(540deg);opacity:0}}
 }
 @media (prefers-reduced-motion:reduce){.daun{display:none!important}}
+
+
+/* =========================================================
+   BINTANG PAKAN — VISUAL REFRESH
+   Direction: modern commerce dashboard, forest green + warm gold
+   Kept as CSS-only overrides so existing app logic stays intact.
+   ========================================================= */
+:root{
+  --bg:#f3f5f1;
+  --card:#ffffff;
+  --fg:#17251d;
+  --mut:#738078;
+  --line:#e3e9e2;
+  --acc:#176b45;
+  --on:#ffffff;
+  --bad:#b54738;
+  --sh:0 10px 30px rgba(22,53,35,.055);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#101813;--card:#18231c;--fg:#edf5ee;--mut:#9aaa9e;
+    --line:#2a3a2e;--acc:#68c58d;--on:#102016;--bad:#f08a7b;
+    --sh:0 12px 34px rgba(0,0,0,.22);
+  }
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 88% -8%,rgba(232,170,73,.10),transparent 30rem),
+    var(--bg);
+  letter-spacing:-.012em;
+}
+button{
+  border-radius:12px;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+}
+button:hover{border-color:color-mix(in srgb,var(--acc) 34%,var(--line));box-shadow:0 5px 14px rgba(20,70,42,.08)}
+button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--acc) 28%,transparent);
+  outline-offset:2px;
+}
+button.p{
+  background:linear-gradient(135deg,#208252,#145d3b);
+  border-color:#176b45;
+  box-shadow:0 6px 14px rgba(23,107,69,.17);
+}
+button.p:hover{background:linear-gradient(135deg,#26945e,#176b45);box-shadow:0 9px 20px rgba(23,107,69,.22)}
+input,select{border-radius:12px;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 11%,transparent);outline:0}
+nav{
+  width:244px;padding:24px 14px;
+  background:color-mix(in srgb,var(--card) 94%,transparent);
+  backdrop-filter:blur(18px);
+  border-right:1px solid var(--line);
+  box-shadow:8px 0 28px rgba(20,50,30,.025);
+  gap:7px;
+}
+.brand{padding:3px 10px 28px;gap:12px}
+.brand .bmark{
+  width:46px;height:46px;border-radius:15px;padding:5px;
+  border:1px solid #e7e8dd;
+  box-shadow:0 5px 14px rgba(9,82,36,.10);
+}
+.brand b{font-size:15px;letter-spacing:-.03em}
+.brand small{margin-top:3px;font-size:11px;letter-spacing:.035em;text-transform:uppercase}
+nav button{
+  min-height:44px;padding:10px 12px;border-radius:12px;
+  color:var(--mut);font-size:13.5px;font-weight:550;
+}
+nav button svg{width:19px;height:19px;opacity:.85}
+nav button kbd{
+  margin-left:auto;padding:2px 6px;border:1px solid var(--line);
+  border-radius:6px;font:10px/1.5 inherit;color:var(--mut);opacity:.65;
+}
+nav button.on{
+  color:var(--acc);
+  background:color-mix(in srgb,var(--acc) 10%,var(--card));
+  box-shadow:inset 3px 0 0 var(--acc);
+}
+nav button.on svg{opacity:1}
+main{margin-left:244px;padding:34px clamp(20px,3vw,48px);max-width:1600px}
+main>header{margin-bottom:24px;align-items:center}
+main>header h1{font-size:clamp(23px,2vw,30px);font-weight:760;letter-spacing:-.055em}
+main>header .act{gap:8px}
+.sum{gap:14px;margin-bottom:20px}
+.sum>div{
+  position:relative;overflow:hidden;
+  border:1px solid var(--line);border-radius:17px;
+  padding:18px 18px 17px;background:var(--card);
+  box-shadow:var(--sh);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.sum>div:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--acc) 25%,var(--line));box-shadow:0 14px 30px rgba(22,53,35,.08)}
+.sum>div:after{
+  content:"";position:absolute;right:-24px;top:-30px;width:92px;height:92px;
+  border-radius:50%;background:color-mix(in srgb,var(--acc) 6%,transparent);
+}
+.sum small{font-size:11px;font-weight:700;letter-spacing:.075em;text-transform:uppercase}
+.sum strong{position:relative;z-index:1;margin-top:7px;font-size:clamp(19px,1.7vw,24px);letter-spacing:-.045em}
+.hero{
+  position:relative;overflow:hidden;
+  background:linear-gradient(120deg,#0e5034 0%,#176b45 56%,#268054 100%);
+  border-radius:21px;padding:27px 28px;
+  box-shadow:0 16px 34px rgba(15,83,52,.20);
+  margin-bottom:17px;
+}
+.hero:before{
+  content:"";position:absolute;right:-56px;top:-110px;width:280px;height:280px;
+  border:1px solid rgba(255,255,255,.15);border-radius:50%;
+  box-shadow:0 0 0 26px rgba(255,255,255,.035),0 0 0 54px rgba(255,255,255,.025);
+}
+.hero:after{
+  content:"✦";position:absolute;right:42px;bottom:-32px;
+  color:rgba(255,255,255,.10);font-size:150px;line-height:1;transform:rotate(12deg);
+}
+.hero>*{position:relative;z-index:1}
+.hero strong{font-size:clamp(30px,3vw,42px);letter-spacing:-.055em;margin-top:5px}
+.hero small.mut{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:750}
+.hero .hl{max-width:520px}
+.list,.menu{
+  border-radius:16px;border-color:var(--line);background:var(--card);
+  box-shadow:var(--sh);
+}
+.row{padding:14px 17px;transition:background .15s ease}
+.row:hover{background:color-mix(in srgb,var(--acc) 3%,var(--card))}
+.row:first-child:hover{border-radius:16px 16px 0 0}
+.val{letter-spacing:-.02em}
+.bar{gap:9px;margin-bottom:14px}
+.bar>input,.bar>.sel{min-width:180px}
+.chips button{border-radius:999px;padding:7px 15px;font-weight:600}
+.chips button.on{box-shadow:0 5px 13px rgba(23,107,69,.16)}
+dialog{
+  border-radius:20px;padding:23px;
+  background:var(--card);box-shadow:0 24px 70px rgba(0,0,0,.2);
+}
+dialog h2{font-size:20px;letter-spacing:-.04em}
+label{font-size:12px;font-weight:650;letter-spacing:.01em}
+.foot{margin-top:20px}
+#status{box-shadow:0 8px 24px rgba(0,0,0,.18);padding:9px 16px;border-radius:999px}
+#toast{box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:14px}
+#saving{height:3px}
+.skel{margin-left:244px;padding:34px clamp(20px,3vw,48px)}
+.skel .sum>div{border-radius:16px;box-shadow:var(--sh)}
+/* Login: calm premium welcome screen, no changes to auth flow */
+.login{background:var(--bg)}
+.lbrand{
+  background:
+    radial-gradient(circle at 20% 18%,rgba(255,190,91,.26),transparent 25%),
+    radial-gradient(circle at 85% 78%,rgba(255,255,255,.12),transparent 28%),
+    linear-gradient(145deg,#f7fbf5 0%,#e5f1e5 55%,#d4e8d5 100%);
+}
+.lbrand:after{
+  content:"";position:absolute;inset:8%;border:1px solid rgba(9,82,36,.10);
+  border-radius:32px;pointer-events:none;
+}
+.lbrand h2{font-weight:850;letter-spacing:-.065em}
+.lbrand p{line-height:1.75}
+.lform{background:linear-gradient(145deg,#fff,#f8faf7)}
+.lcard{
+  background:var(--card);border:1px solid rgba(22,70,42,.08);
+  border-radius:24px;padding:28px;
+  box-shadow:0 20px 60px rgba(18,60,35,.10);
+}
+.lcard h1{font-size:30px;letter-spacing:-.06em}
+.lcard .sub{line-height:1.65}
+.lcard input{min-height:48px}
+.mlogo{border-radius:22px;box-shadow:0 14px 34px rgba(9,82,36,.12)}
+/* Report and data-heavy areas */
+.lap{border-radius:18px;box-shadow:var(--sh)}
+.kop{padding-bottom:18px}
+.lt td,.lt th{padding:9px 6px}
+@media(max-width:900px){
+  nav{width:220px}
+  main,.skel{margin-left:220px}
+}
+@media(max-width:720px){
+  body{background:var(--bg)}
+  nav{
+    width:auto;top:auto;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));
+    padding:7px 5px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
+    border-radius:19px;background:color-mix(in srgb,var(--card) 91%,transparent);
+    backdrop-filter:blur(20px);box-shadow:0 12px 36px rgba(10,35,20,.16);
+  }
+  nav button{min-height:52px;border-radius:13px}
+  nav button.on{box-shadow:none}
+  nav button kbd{display:none}
+  main{margin-left:0;padding:22px 15px 150px}
+  main>header{margin-bottom:18px}
+  .sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .sum>div{padding:14px 13px;border-radius:15px}
+  .sum strong{font-size:18px}
+  .hero{padding:22px 20px;border-radius:19px}
+  .hero strong{font-size:30px}
+  .bar>input,.bar>.sel{min-width:0}
+  .list,.menu{border-radius:14px}
+  .row{padding:13px 14px}
+  .skel{margin-left:0;padding:22px 15px 130px}
+  .lcard{padding:24px 20px;border-radius:21px}
+  .lcard h1{font-size:27px}
+  .login .lform{padding:26px 18px}
+}
+@media(max-width:380px){
+  nav button{font-size:9.5px}
+  .sum{grid-template-columns:1fr 1fr}
+  .sum strong{font-size:16px}
+  main>header h1{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important}
+}
+
 </style>
 </head>
 <body>
