@@ -906,7 +906,8 @@ function formUsaha(){
     {name:'nama',label:'Nama usaha',value:u.nama||'Bintang Pakan'},
     {name:'alamat',label:'Alamat (opsional)',value:u.alamat||'',optional:true},
     {name:'pemilik',label:'Nama pemilik (opsional)',value:u.pemilik||'',optional:true},
-  ],v=>{db.usaha={nama:v.nama,alamat:v.alamat,pemilik:v.pemilik}});
+    {name:'mulai',label:'Laporan keuangan dimulai dari tahun',type:'number',min:2025,value:Number(u.mulai)||2027},
+  ],v=>{db.usaha={nama:v.nama,alamat:v.alamat,pemilik:v.pemilik,mulai:v.mulai}});
 }
 function cetakLaporan(){
   const judul=document.title; document.title=`Laporan Keuangan ${(db.usaha?.nama||'Bintang Pakan')} ${lapB?LAPBLN[lapB-1]+' ':''}${lapT}`;
@@ -1107,8 +1108,10 @@ const VIEW={
     ()=>list(urut.filter(a=>match(a.nama)).map(a=>`<div class="row"><div><b>${esc(a.nama)}</b><div class="mut">${tgl(a.tanggal)}${a.catatan?' · '+esc(a.catatan):''}</div></div><span class="val">${rp(a.nilai)}</span><div class="act">${ico('editA','Ubah',a.id,IKON.edit)}${ico('hapusA','Hapus',a.id,IKON.hapus,'bad')}</div></div>`),'Belum ada aset')];
   },
   laporan(){
-    const th=+today().slice(0,4); if(lapT===null||Number(lapT)>th) lapT=String(th);
-    const tahun=[]; for(let y=th;y>=2025;y--) tahun.push([String(y),String(y)]);
+    const th=+today().slice(0,4), mulai=Number(db.usaha?.mulai)||2027;
+    if(th<mulai) return ['','',()=>`<div class="lap"><div class="empty">Laporan keuangan dimulai pada 1 Januari ${mulai}.<br>Belum ada periode yang dapat ditampilkan.</div></div>`];
+    if(lapT===null||Number(lapT)>th||Number(lapT)<mulai) lapT=String(th);
+    const tahun=[]; for(let y=th;y>=mulai;y--) tahun.push([String(y),String(y)]);
     return [`<div class="act">${btnI('cetak','Cetak',IKON.cetak,'p')}</div>`,
       `<div class="bar duo noprint">${pilihan(tahun,String(lapT),{label:'Tahun',filter:'lapT'})}${pilihan([['','Seluruh tahun'],...LAPBLN.map((n,i)=>[String(i+1),n])],lapB,{label:'Periode',filter:'lapB'})}</div>`,
       ()=>laporanHtml()];
